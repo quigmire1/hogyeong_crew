@@ -27,7 +27,6 @@
     "@supabase/supabase-js": "^2.105.1",
     "base64-arraybuffer": "^1.0.2",
     "expo": "~54.0.35",
-    "expo-auth-session": "~7.0.11",
     "expo-build-properties": "~1.0.10",
     "expo-constants": "~18.0.13",
     "expo-crypto": "~15.0.9",

@@ -1,12 +1,16 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { View, ActivityIndicator, StyleSheet, Alert } from 'react-native';
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
   extractAuthCallbackParams,
+  getPendingAuthCallbackUrl,
   getAuthCallbackError,
-  parseAuthCallback
+  isAuthCallbackUrl,
+  NATIVE_AUTH_CALLBACK_URL,
+  parseAuthCallback,
+  rememberAuthCallbackUrl,
 } from '../../utils/authCallback';
 import { supabase } from '../../utils/supabase';
 
@@ -15,13 +19,24 @@ WebBrowser.maybeCompleteAuthSession();
 
 export default function AuthCallbackScreen() {
   const router = useRouter();
-  const { url } = useLocalSearchParams<{ url?: string | string[] }>();
+  const routeSearchParams = useLocalSearchParams<Record<string, string | string[]>>();
+  const handled = useRef(false);
 
   useEffect(() => {
     const handleCallback = async () => {
+      if (handled.current) return;
       try {
-        const callbackUrl = Array.isArray(url) ? url[0] : url;
-        const resolvedUrl = callbackUrl || await Linking.getInitialURL();
+        const callbackUrl = Array.isArray(routeSearchParams.url) ? routeSearchParams.url[0] : routeSearchParams.url;
+        const routeParams = new URLSearchParams();
+        for (const key of ['code', 'access_token', 'refresh_token', 'error', 'error_code', 'error_description']) {
+          const value = routeSearchParams[key];
+          if (value) routeParams.set(key, Array.isArray(value) ? value[0] : value);
+        }
+        const routeUrl = routeParams.size ? `${NATIVE_AUTH_CALLBACK_URL}?${routeParams}` : null;
+        const initialUrl = await Linking.getInitialURL();
+        const resolvedUrl = [callbackUrl, getPendingAuthCallbackUrl(), routeUrl, Linking.getLinkingURL(), initialUrl]
+          .find((candidate) => isAuthCallbackUrl(candidate) && !!extractAuthCallbackParams(candidate).toString());
+        handled.current = true;
 
         if (!resolvedUrl) {
           Alert.alert(
@@ -84,11 +99,13 @@ export default function AuthCallbackScreen() {
           error instanceof Error ? error.message : '인증 정보를 처리하지 못했습니다.',
         );
         router.replace('/(auth)/login');
+      } finally {
+        rememberAuthCallbackUrl(null);
       }
     };
 
     handleCallback();
-  }, [router, url]);
+  }, [router, routeSearchParams]);
 
   return (
     <View style={styles.container}>

@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as AuthSession from 'expo-auth-session';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useState } from 'react';
@@ -18,9 +17,9 @@ import {
 } from 'react-native';
 import { useColorScheme } from '../../hooks/use-color-scheme';
 import {
-  AUTH_CALLBACK_PATH,
   NATIVE_AUTH_CALLBACK_URL,
-  isAuthCallbackUrl
+  isAuthCallbackUrl,
+  rememberAuthCallbackUrl
 } from '../../utils/authCallback';
 import { supabase } from '../../utils/supabase';
 
@@ -100,17 +99,8 @@ export default function LoginScreen() {
   async function signInWithKakao() {
     setKakaoLoading(true);
     try {
-      // Expo Go에서는 exp://.../--/auth/callback, dev build/standalone에서는
-      // hogyeongcrew://auth/callback으로 돌아오게 처리합니다.
-      const redirectUrl = AuthSession.makeRedirectUri({
-        native: NATIVE_AUTH_CALLBACK_URL,
-        scheme: 'hogyeongcrew',
-        path: AUTH_CALLBACK_PATH,
-      });
-
-      console.log('--- Kakao Login Debug ---');
-      console.log('1. Redirect URL (Wait for this):', redirectUrl);
-      console.log('[Kakao Login] Native Redirect URL:', NATIVE_AUTH_CALLBACK_URL);
+      const redirectUrl = NATIVE_AUTH_CALLBACK_URL;
+      rememberAuthCallbackUrl(null);
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'kakao',
@@ -130,27 +120,23 @@ export default function LoginScreen() {
         return;
       }
 
-      console.log('2. Supabase Auth URL:', data.url);
-      console.log('-------------------------');
-
       let callbackUrl: string | null = null;
       let hasRoutedToCallback = false;
       const routeToCallback = (url: string) => {
         if (hasRoutedToCallback) return;
         callbackUrl = url;
+        rememberAuthCallbackUrl(url);
         hasRoutedToCallback = true;
-        console.log('[Kakao Login] Routing callback URL:', url);
         router.replace({
           pathname: '/auth/callback',
           params: { url },
         });
       };
 
-      const subscription = Linking.addEventListener('url', ({ url }) => {
-        console.log('[Kakao Login] Linking URL event:', url);
-        if (isAuthCallbackUrl(url, redirectUrl)) {
-          routeToCallback(url);
-        }
+      // Android deep links are routed by Expo Router; routing them again here can
+      // mount the callback twice and consume a one-time auth code twice.
+      const subscription = Platform.OS === 'android' ? null : Linking.addEventListener('url', ({ url }) => {
+        if (isAuthCallbackUrl(url, redirectUrl)) routeToCallback(url);
       });
 
       try {
@@ -159,7 +145,6 @@ export default function LoginScreen() {
         const result = Platform.OS === 'android'
           ? await WebBrowser.openBrowserAsync(data.url)
           : await WebBrowser.openAuthSessionAsync(data.url, redirectUrl);
-        console.log('[Kakao Login] WebBrowser auth result:', result);
 
         if (result.type === 'success') {
           if ('url' in result && isAuthCallbackUrl(result.url, redirectUrl)) {
@@ -173,26 +158,26 @@ export default function LoginScreen() {
         } else if (result.type === 'cancel') {
           console.log('사용자가 로그인을 취소했습니다.');
           Alert.alert('카카오 로그인 취소', '카카오 인증이 완료되지 않았습니다.');
-        } else if (result.type === 'dismiss') {
+        } else if (result.type === 'dismiss' && Platform.OS !== 'android') {
           const returnedUrl = await waitForAuthCallbackUrl(() => callbackUrl, redirectUrl);
-          console.log('[Kakao Login] Callback URL from listener:', callbackUrl);
-          console.log('[Kakao Login] Callback URL after dismiss wait:', returnedUrl);
 
           if (returnedUrl) {
             routeToCallback(returnedUrl);
-          } else if (Platform.OS !== 'android') {
+          } else {
             Alert.alert(
               '앱 복귀 실패',
               '카카오 인증 창은 닫혔지만 앱으로 돌아오는 로그인 콜백을 받지 못했습니다.',
             );
           }
+        } else if (result.type === 'dismiss') {
+          // Android callback is handled by the deep-link route.
         } else if (result.type === 'locked') {
           Alert.alert('로그인 에러', '브라우저가 잠겨있어 로그인을 진행할 수 없습니다.');
         } else {
           Alert.alert('로그인 실패', `카카오 로그인이 완료되지 않았습니다. (상태 코드: ${result.type})`);
         }
       } finally {
-        subscription.remove();
+        subscription?.remove();
       }
     } catch (error) {
       Alert.alert('에러', error instanceof Error ? error.message : '알 수 없는 오류가 발생했습니다.');

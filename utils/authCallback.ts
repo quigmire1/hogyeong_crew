@@ -1,6 +1,14 @@
 export const AUTH_CALLBACK_PATH = 'auth/callback';
 export const NATIVE_AUTH_CALLBACK_URL = 'hogyeongcrew://auth/callback';
 
+// Keep the warm-start deep link until the callback route can read it.
+let pendingAuthCallbackUrl: string | null = null;
+export const rememberAuthCallbackUrl = (url: string | null) => {
+  if (url === null) pendingAuthCallbackUrl = null;
+  else if (isAuthCallbackUrl(url)) pendingAuthCallbackUrl = url;
+};
+export const getPendingAuthCallbackUrl = () => pendingAuthCallbackUrl;
+
 export type AuthCallbackParams = {
   code: string | null;
   accessToken: string | null;

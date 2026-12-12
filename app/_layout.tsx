@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import 'react-native-reanimated';
 import { Text } from 'react-native';
 import { isSupabaseConfigured } from '@/utils/supabase';
+import { rememberAuthCallbackUrl } from '@/utils/authCallback';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
@@ -38,14 +39,14 @@ function RootLayoutNav() {
   useEffect(() => {
     Linking.getInitialURL()
       .then((url) => {
-        console.log('[RootLayout] Initial URL:', url);
+        if (url) rememberAuthCallbackUrl(url);
       })
       .catch((error) => {
         console.warn('[RootLayout] Failed to read initial URL:', error);
       });
 
     const subscription = Linking.addEventListener('url', ({ url }) => {
-      console.log('[RootLayout] Linking URL event:', url);
+      rememberAuthCallbackUrl(url);
     });
 
     return () => subscription.remove();
