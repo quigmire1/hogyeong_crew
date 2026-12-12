@@ -169,8 +169,8 @@ export default function LoginScreen() {
               '카카오 인증 창은 닫혔지만 앱으로 돌아오는 로그인 콜백을 받지 못했습니다.',
             );
           }
-        } else if (result.type === 'dismiss') {
-          // Android callback is handled by the deep-link route.
+        } else if (Platform.OS === 'android' && (result.type === 'opened' || result.type === 'dismiss')) {
+          // Android reports browser opening, not login completion; the deep-link route handles the callback.
         } else if (result.type === 'locked') {
           Alert.alert('로그인 에러', '브라우저가 잠겨있어 로그인을 진행할 수 없습니다.');
         } else {
