@@ -17,12 +17,39 @@ import {
   View
 } from 'react-native';
 import { useColorScheme } from '../../hooks/use-color-scheme';
+import {
+  AUTH_CALLBACK_PATH,
+  NATIVE_AUTH_CALLBACK_URL,
+  isAuthCallbackUrl
+} from '../../utils/authCallback';
 import { supabase } from '../../utils/supabase';
 
 // WebBrowser 닫기 처리를 위해 필요
 WebBrowser.maybeCompleteAuthSession();
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function waitForAuthCallbackUrl(
+  getCallbackUrl: () => string | null,
+  expectedRedirectUrl: string,
+  attempts = 20,
+  intervalMs = 500,
+) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const callbackUrl = getCallbackUrl();
+    if (isAuthCallbackUrl(callbackUrl, expectedRedirectUrl)) return callbackUrl;
+
+    const linkingUrl = Linking.getLinkingURL();
+    if (isAuthCallbackUrl(linkingUrl, expectedRedirectUrl)) return linkingUrl;
+
+    const initialUrl = await Linking.getInitialURL();
+    if (isAuthCallbackUrl(initialUrl, expectedRedirectUrl)) return initialUrl;
+
+    await wait(intervalMs);
+  }
+
+  return null;
+}
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -75,17 +102,15 @@ export default function LoginScreen() {
     try {
       // Expo Go에서는 exp://.../--/auth/callback, dev build/standalone에서는
       // hogyeongcrew://auth/callback으로 돌아오게 처리합니다.
-      const nativeRedirectUrl = 'hogyeongcrew://auth/callback';
-      const redirectPath = 'auth/callback';
       const redirectUrl = AuthSession.makeRedirectUri({
-        native: nativeRedirectUrl,
+        native: NATIVE_AUTH_CALLBACK_URL,
         scheme: 'hogyeongcrew',
-        path: redirectPath,
+        path: AUTH_CALLBACK_PATH,
       });
 
       console.log('--- Kakao Login Debug ---');
       console.log('1. Redirect URL (Wait for this):', redirectUrl);
-      console.log('[Kakao Login] Native Redirect URL:', nativeRedirectUrl);
+      console.log('[Kakao Login] Native Redirect URL:', NATIVE_AUTH_CALLBACK_URL);
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'kakao',
@@ -96,12 +121,12 @@ export default function LoginScreen() {
       });
 
       if (error) {
-        Alert.alert('카카오 로그인 에러', error.message);
+        Alert.alert('카카오 로그인 준비 실패', error.message);
         return;
       }
 
       if (!data?.url) {
-        Alert.alert('에러', '카카오 로그인 URL을 가져올 수 없습니다.');
+        Alert.alert('카카오 로그인 준비 실패', 'Supabase에서 카카오 로그인 주소를 받지 못했습니다.');
         return;
       }
 
@@ -109,16 +134,11 @@ export default function LoginScreen() {
       console.log('-------------------------');
 
       let callbackUrl: string | null = null;
-      const isCallbackUrl = (url?: string | null): url is string => {
-        if (!url) return false;
-        return (
-          url.startsWith(redirectUrl) ||
-          url.startsWith(nativeRedirectUrl) ||
-          url.includes(`/--/${redirectPath}`)
-        );
-      };
+      let hasRoutedToCallback = false;
       const routeToCallback = (url: string) => {
+        if (hasRoutedToCallback) return;
         callbackUrl = url;
+        hasRoutedToCallback = true;
         console.log('[Kakao Login] Routing callback URL:', url);
         router.replace({
           pathname: '/auth/callback',
@@ -128,38 +148,43 @@ export default function LoginScreen() {
 
       const subscription = Linking.addEventListener('url', ({ url }) => {
         console.log('[Kakao Login] Linking URL event:', url);
-        if (isCallbackUrl(url)) {
+        if (isAuthCallbackUrl(url, redirectUrl)) {
           routeToCallback(url);
         }
       });
 
       try {
-        // 시스템 브라우저로 카카오 로그인 페이지 열기
-        const result = await WebBrowser.openAuthSessionAsync(data.url, redirectUrl);
+        // Android의 openAuthSessionAsync는 커스텀 스킴 복귀를 dismiss로 돌려주는 경우가
+        // 있어, Android에서는 Linking 이벤트가 직접 콜백 URL을 받도록 일반 브라우저를 엽니다.
+        const result = Platform.OS === 'android'
+          ? await WebBrowser.openBrowserAsync(data.url)
+          : await WebBrowser.openAuthSessionAsync(data.url, redirectUrl);
         console.log('[Kakao Login] WebBrowser auth result:', result);
 
         if (result.type === 'success') {
-          routeToCallback(result.url);
-        } else if (result.type === 'cancel') {
-          // 사용자가 로그인 취소
-          console.log('사용자가 로그인을 취소했습니다.');
-        } else if (result.type === 'dismiss') {
-          for (let attempt = 0; attempt < 6 && !callbackUrl; attempt += 1) {
-            await wait(500);
-            const initialUrl = await Linking.getInitialURL();
-            console.log('[Kakao Login] Callback URL from listener:', callbackUrl);
-            console.log('[Kakao Login] Initial URL after dismiss:', initialUrl);
-
-            if (isCallbackUrl(initialUrl)) {
-              routeToCallback(initialUrl);
-              return;
-            }
-          }
-
-          if (callbackUrl) {
-            console.log('인증 브라우저가 닫혔지만 callback 딥링크를 수신했습니다.');
+          if ('url' in result && isAuthCallbackUrl(result.url, redirectUrl)) {
+            routeToCallback(result.url);
           } else {
-            Alert.alert('로그인 중단', '인증 창이 닫혔습니다. 다시 시도해주세요.');
+            Alert.alert(
+              '로그인 콜백 오류',
+              '브라우저가 로그인 완료를 반환했지만 앱이 처리할 수 있는 콜백 주소가 아닙니다.',
+            );
+          }
+        } else if (result.type === 'cancel') {
+          console.log('사용자가 로그인을 취소했습니다.');
+          Alert.alert('카카오 로그인 취소', '카카오 인증이 완료되지 않았습니다.');
+        } else if (result.type === 'dismiss') {
+          const returnedUrl = await waitForAuthCallbackUrl(() => callbackUrl, redirectUrl);
+          console.log('[Kakao Login] Callback URL from listener:', callbackUrl);
+          console.log('[Kakao Login] Callback URL after dismiss wait:', returnedUrl);
+
+          if (returnedUrl) {
+            routeToCallback(returnedUrl);
+          } else if (Platform.OS !== 'android') {
+            Alert.alert(
+              '앱 복귀 실패',
+              '카카오 인증 창은 닫혔지만 앱으로 돌아오는 로그인 콜백을 받지 못했습니다.',
+            );
           }
         } else if (result.type === 'locked') {
           Alert.alert('로그인 에러', '브라우저가 잠겨있어 로그인을 진행할 수 없습니다.');

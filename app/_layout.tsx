@@ -4,6 +4,8 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import 'react-native-reanimated';
+import { Text } from 'react-native';
+import { isSupabaseConfigured } from '@/utils/supabase';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
@@ -74,8 +76,9 @@ function RootLayoutNav() {
     if (isLoading) return;
 
     const inAuthGroup = segments[0] === '(auth)';
+    const inAuthCallback = segments.join('/') === 'auth/callback';
 
-    if (!session && !inAuthGroup) {
+    if (!session && !inAuthGroup && !inAuthCallback) {
       // 인증되지 않았는데 다른 화면에 있다면 로그인 화면으로 리다이렉트
       router.replace('/(auth)/login');
     } else if (session && inAuthGroup) {
@@ -98,6 +101,14 @@ function RootLayoutNav() {
 }
 
 export default function RootLayout() {
+  if (!isSupabaseConfigured) {
+    return (
+      <Text style={{ flex: 1, padding: 36, textAlignVertical: 'center', backgroundColor: 'white', color: 'black' }}>
+        이 버전에는 서버 연결 설정이 빠져 있습니다. 배포자에게 수정된 설치 파일을 요청해 주세요.
+      </Text>
+    );
+  }
+
   return (
     <AuthProvider>
       <RootLayoutNav />
