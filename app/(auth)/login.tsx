@@ -1,11 +1,12 @@
+import { getSeasonTheme } from '@/constants/season-theme';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  ImageBackground,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -22,6 +23,8 @@ import {
   rememberAuthCallbackUrl
 } from '../../utils/authCallback';
 import { supabase } from '../../utils/supabase';
+
+const season = getSeasonTheme();
 
 // WebBrowser 닫기 처리를 위해 필요
 WebBrowser.maybeCompleteAuthSession();
@@ -194,16 +197,16 @@ export default function LoginScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: isDark ? '#0D0D0D' : '#F5F7FA' }}
+        style={{ backgroundColor: isDark ? '#0D0D0D' : season.pale }}
       >
-        {/* 상단 배경 그라데이션 */}
-        <LinearGradient colors={['#1DB954', '#0a8a3e']} style={styles.headerGradient}>
+        {/* 계절별 상단 배경 */}
+        <ImageBackground source={season.image} resizeMode="cover" style={styles.headerGradient}>
           <View style={styles.logoArea}>
             <Text style={styles.logoEmoji}>⛰️</Text>
-            <Text style={styles.logoTitle}>덩산</Text>
-            <Text style={styles.logoSubtitle}>근엄한 덩산은 가라.</Text>
+            <Text style={[styles.logoTitle, { color: season.ink }]}>덩산</Text>
+            <Text style={[styles.logoSubtitle, { color: season.ink }]}>근엄한 덩산은 가라.</Text>
           </View>
-        </LinearGradient>
+        </ImageBackground>
 
         {/* 로그인 카드 */}
         <View style={[styles.card, { backgroundColor: isDark ? '#1A1A1A' : '#FFFFFF' }]}>
@@ -344,7 +347,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tabActive: {
-    backgroundColor: '#1DB954',
+    backgroundColor: season.accent,
   },
   tabText: {
     fontSize: 15,
@@ -365,11 +368,11 @@ const styles = StyleSheet.create({
   primaryButton: {
     height: 54,
     borderRadius: 12,
-    backgroundColor: '#1DB954',
+    backgroundColor: season.accent,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 6,
-    shadowColor: '#1DB954',
+    shadowColor: season.accent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

@@ -4,9 +4,10 @@
  */
 
 import { Platform } from 'react-native';
+import { getSeasonTheme } from '@/constants/season-theme';
 
-const tintColorLight = '#FF6B6B'; // Vibrant Coral (Cute & High Contrast)
-const tintColorDark = '#FFD166'; // Bright Yellow
+const tintColorLight = getSeasonTheme().accent;
+const tintColorDark = getSeasonTheme().accent;
 
 export const Colors = {
   light: {

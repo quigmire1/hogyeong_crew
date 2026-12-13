@@ -1,3 +1,4 @@
+import { getSeasonTheme } from '@/constants/season-theme';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   StyleSheet, View, Text, ScrollView, TouchableOpacity,
@@ -14,6 +15,8 @@ import { supabase } from '../../utils/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { geocodeHikeLocation } from '../../utils/geocoding';
 import HikeLocationPicker from '../../components/HikeLocationPicker';
+
+const season = getSeasonTheme();
 
 // ─── 한글 입력 보완: 컴포넌트 함수 내부에 정의하면 렌더마다 새 타입으로
 // 인식되어 IME 조합 중 포커스가 해제됩니다. 반드시 최상위 레벨에 정의해야 합니다.
@@ -121,7 +124,7 @@ const formatMeetingTime = (iso: string) => {
 
 const GROUP_HIKE_STATUS_META: Record<GroupHikeStatus, { label: string; badge: string; color: string; background: string }> = {
   SCHEDULED: { label: '예정된 덩산', badge: '📅', color: '#7A4F00', background: '#FFF3C4' },
-  IN_PROGRESS: { label: '진행중인 덩산', badge: '🥾', color: '#1DB954', background: '#E8F8EE' },
+  IN_PROGRESS: { label: '진행중인 덩산', badge: '🥾', color: season.accent, background: season.pale },
   COMPLETED: { label: '완료된 덩산', badge: '✅', color: '#2E7D32', background: '#E8F5E9' },
   CANCELLED: { label: '취소된 덩산', badge: '⛔', color: '#C62828', background: '#FFEBEE' },
   EXPIRED: { label: '만료된 덩산', badge: '⌛', color: '#6B7280', background: '#F2F4F6' },
@@ -292,7 +295,7 @@ export default function GroupsScreen() {
         ]}
         onPress={() => setLocationPickerTarget(target)}
       >
-        <FontAwesome name="map-marker" size={16} color="#1DB954" />
+        <FontAwesome name="map-marker" size={16} color={season.accent} />
         <Text style={[styles.locationButtonText, { color: textColor }]} numberOfLines={1}>
           {form.meeting_point || '집결 장소'}
         </Text>
@@ -324,7 +327,7 @@ export default function GroupsScreen() {
         ]}
         onPress={() => setMountainPickerTarget(target)}
       >
-        <FontAwesome name="tree" size={16} color="#1DB954" />
+        <FontAwesome name="tree" size={16} color={season.accent} />
         <Text style={[styles.locationButtonText, { color: textColor }]} numberOfLines={1}>
           {form.mountain_name || '산 이름'}
         </Text>
@@ -974,7 +977,7 @@ export default function GroupsScreen() {
       onPress={() => handleSelectGroup(item)}
       activeOpacity={0.8}
     >
-      <LinearGradient colors={['#1DB954', '#0a8a3e']} style={styles.groupAvatar}>
+      <LinearGradient colors={season.header} style={styles.groupAvatar}>
         <Text style={styles.groupAvatarText}>{item.name.charAt(0)}</Text>
       </LinearGradient>
       <View style={styles.groupInfo}>
@@ -1018,8 +1021,8 @@ export default function GroupsScreen() {
               {statusBadgeLabel}
             </Text>
           </View>
-          <View style={[styles.attendanceBadge, { backgroundColor: item.is_attending ? '#E8F8EE' : '#F2F4F6' }]}>
-            <Text style={[styles.attendanceBadgeText, { color: item.is_attending ? '#1DB954' : '#8A949E' }]}>
+          <View style={[styles.attendanceBadge, { backgroundColor: item.is_attending ? season.pale : '#F2F4F6' }]}>
+            <Text style={[styles.attendanceBadgeText, { color: item.is_attending ? season.accent : '#8A949E' }]}>
               {item.my_participation_status === 'FINISHED'
                 ? '기록 완료'
                 : item.my_participation_status === 'RECORDING'
@@ -1079,7 +1082,7 @@ export default function GroupsScreen() {
                   onPress={() => handleOpenEditHike(item)}
                   disabled={isDeleting || isUpdatingHike || Boolean(attendanceActionHikeId)}
                 >
-                  <FontAwesome name="pencil" size={13} color="#1DB954" />
+                  <FontAwesome name="pencil" size={13} color={season.accent} />
                   <Text style={styles.editHikeButtonText}>수정</Text>
                 </TouchableOpacity>
                 {status === 'IN_PROGRESS' ? (
@@ -1171,8 +1174,8 @@ export default function GroupsScreen() {
 
   if (view === 'hikes' && selectedGroup) {
     return (
-      <View style={[styles.container, { backgroundColor: isDark ? '#000' : '#F8F9FA' }]}>
-        <LinearGradient colors={['#1DB954', '#0a8a3e']} style={styles.header}>
+      <View style={[styles.container, { backgroundColor: isDark ? '#000' : season.pale }]}>
+        <LinearGradient colors={season.header} style={styles.header}>
           <View style={styles.hikeHeaderTopRow}>
             <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
               <FontAwesome name="chevron-left" size={16} color="#FFF" />
@@ -1183,14 +1186,14 @@ export default function GroupsScreen() {
               onPress={() => handleOpenGroupMembers(selectedGroup)}
               activeOpacity={0.75}
             >
-              <FontAwesome name="users" size={12} color="#1DB954" />
+              <FontAwesome name="users" size={12} color={season.accent} />
               <Text style={styles.groupMemberPillText}>{selectedGroup.member_count}명</Text>
             </TouchableOpacity>
           </View>
           <Text style={styles.headerTitle}>{selectedGroup.name}</Text>
           <Text style={styles.headerSub}>덩산 기록 · 최근 순</Text>
           <TouchableOpacity style={styles.addBtn} onPress={() => setCreateHikeModal(true)}>
-            <FontAwesome name="plus" size={13} color="#1DB954" />
+            <FontAwesome name="plus" size={13} color={season.accent} />
             <Text style={styles.addBtnText}>덩산 등록</Text>
           </TouchableOpacity>
         </LinearGradient>
@@ -1348,7 +1351,7 @@ export default function GroupsScreen() {
                         member.user_id === user?.id && styles.attendanceCurrentUserRow,
                         member.user_id === user?.id
                           ? {
-                              backgroundColor: isDark ? 'rgba(29,185,84,0.14)' : '#E8F8EE',
+                              backgroundColor: isDark ? 'rgba(29,185,84,0.14)' : season.pale,
                               borderColor: isDark ? 'rgba(29,185,84,0.32)' : '#CDEFD8',
                             }
                           : { backgroundColor: isDark ? '#252525' : '#F8FAFB' },
@@ -1400,13 +1403,13 @@ export default function GroupsScreen() {
   // ─── View: Group List ────────────────────────────────────────────────────────
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#000' : '#F8F9FA' }]}>
-      <LinearGradient colors={['#1DB954', '#0a8a3e']} style={styles.header}>
+    <View style={[styles.container, { backgroundColor: isDark ? '#000' : season.pale }]}>
+      <LinearGradient colors={season.header} style={styles.header}>
         <Text style={styles.headerTitle}>그룹</Text>
         <Text style={styles.headerSub}>함께 오르는 즐거움 ⛰️</Text>
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.addBtn} onPress={() => setJoinGroupModal(true)}>
-            <FontAwesome name="sign-in" size={13} color="#1DB954" />
+            <FontAwesome name="sign-in" size={13} color={season.accent} />
             <Text style={styles.addBtnText}>코드로 참여</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.addBtn, { backgroundColor: '#FEE500' }]} onPress={() => setCreateGroupModal(true)}>
@@ -1540,9 +1543,9 @@ const styles = StyleSheet.create({
   headerSub: { fontSize: 14, color: 'rgba(255,255,255,0.75)', marginTop: 3, marginBottom: 14 },
   headerActions: { flexDirection: 'row', gap: 10 },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFF', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20 },
-  addBtnText: { color: '#1DB954', fontWeight: '700', fontSize: 13 },
+  addBtnText: { color: season.accent, fontWeight: '700', fontSize: 13 },
   groupMemberPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#FFF', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16 },
-  groupMemberPillText: { color: '#1DB954', fontSize: 12, fontWeight: '800' },
+  groupMemberPillText: { color: season.accent, fontSize: 12, fontWeight: '800' },
   listPad: { padding: 18, paddingTop: 14 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   empty: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
@@ -1572,29 +1575,29 @@ const styles = StyleSheet.create({
   hikeBadgeText: { fontSize: 12, fontWeight: '700' },
   attendanceBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   attendanceBadgeText: { fontSize: 12, fontWeight: '800' },
-  hikeMountainTitle: { fontSize: 18, color: '#1DB954', fontWeight: '800', marginBottom: 10 },
+  hikeMountainTitle: { fontSize: 18, color: season.accent, fontWeight: '800', marginBottom: 10 },
   hikeMetaCol: { gap: 5, marginBottom: 8 },
   hikeMeta: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   hikeMetaText: { fontSize: 13, color: '#666' },
-  summaryBox: { backgroundColor: '#F0FAF4', padding: 12, borderRadius: 12, borderLeftWidth: 4, borderLeftColor: '#1DB954', marginTop: 8 },
-  summaryLabel: { fontSize: 12, fontWeight: '700', color: '#1DB954', marginBottom: 4 },
+  summaryBox: { backgroundColor: season.pale, padding: 12, borderRadius: 12, borderLeftWidth: 4, borderLeftColor: season.accent, marginTop: 8 },
+  summaryLabel: { fontSize: 12, fontWeight: '700', color: season.accent, marginBottom: 4 },
   summaryText: { fontSize: 13, lineHeight: 20 },
   hikeFooter: { gap: 10, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F0F0F0' },
   participantsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
   participantsText: { fontSize: 13, color: '#999' },
   hikeActionRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   hikeActionButton: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14 },
-  attendButton: { backgroundColor: '#1DB954' },
+  attendButton: { backgroundColor: season.accent },
   attendButtonText: { color: '#FFF', fontSize: 13, fontWeight: '800' },
   cancelAttendanceButton: { backgroundColor: '#F2F4F6' },
   cancelAttendanceButtonText: { color: '#666', fontSize: 13, fontWeight: '800' },
-  editHikeButton: { backgroundColor: '#E8F8EE', borderWidth: 1, borderColor: '#BFEACD' },
-  editHikeButtonText: { color: '#1DB954', fontSize: 13, fontWeight: '800' },
+  editHikeButton: { backgroundColor: season.pale, borderWidth: 1, borderColor: '#BFEACD' },
+  editHikeButtonText: { color: season.accent, fontSize: 13, fontWeight: '800' },
   deleteHikeButton: { backgroundColor: '#FFF2F2', borderWidth: 1, borderColor: '#FFD6D6' },
   deleteHikeButtonText: { color: '#FF4B4B', fontSize: 13, fontWeight: '800' },
   manualCompleteButton: { backgroundColor: '#E8F5E9', borderWidth: 1, borderColor: '#C8E6C9' },
   manualCompleteButtonText: { color: '#2E7D32', fontSize: 13, fontWeight: '800' },
-  groupStartButton: { backgroundColor: '#1DB954' },
+  groupStartButton: { backgroundColor: season.accent },
   groupStartButtonDisabled: { backgroundColor: '#B8C2BB', opacity: 0.65 },
   groupStartButtonText: { color: '#FFF', fontSize: 13, fontWeight: '800' },
   recordHikeButton: { backgroundColor: '#2E7D32' },
@@ -1646,14 +1649,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFB',
   },
   attendanceCurrentUserRow: {
-    backgroundColor: '#E8F8EE',
+    backgroundColor: season.pale,
     borderWidth: 1,
     borderColor: '#CDEFD8',
   },
   attendanceRankText: { width: 48, color: '#6F7A85', fontSize: 13, fontWeight: '900' },
   attendanceNameText: { flex: 1, paddingRight: 10, fontSize: 14, fontWeight: '800' },
   attendanceRateBox: { width: 84, alignItems: 'flex-end' },
-  attendanceRateText: { color: '#1DB954', fontSize: 15, fontWeight: '900' },
+  attendanceRateText: { color: season.accent, fontSize: 15, fontWeight: '900' },
   attendanceCountText: { color: '#8A949E', fontSize: 11, fontWeight: '700', marginTop: 2 },
   input: { borderWidth: 1, borderRadius: 12, padding: 13, marginBottom: 12, fontSize: 15 },
   locationButton: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 13, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },

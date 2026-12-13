@@ -1,5 +1,4 @@
-import { Image, ScrollView, StyleSheet, View, Text, TouchableOpacity } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image, ImageBackground, ScrollView, StyleSheet, View, Text, TouchableOpacity } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
@@ -9,9 +8,11 @@ import { useRouter } from 'expo-router';
 import { getAllSessions, getLocationsBySession, getPhotosBySession } from '@/utils/database';
 import { calculateElevationGain } from '@/utils/elevation';
 import { GalleryPhoto, PhotoLightbox } from '@/components/PhotoModals';
+import { getSeasonTheme } from '@/constants/season-theme';
 
 export default function HomeScreen() {
   const { user } = useAuth();
+  const season = getSeasonTheme();
   const router = useRouter();
   const [stats, setStats] = useState({ sessions: 0, elevationGain: 0, photoCount: 0 });
   const [recentPhotos, setRecentPhotos] = useState<GalleryPhoto[]>([]);
@@ -81,41 +82,41 @@ export default function HomeScreen() {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: season.pale }]}>
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* 상단 헤더 그라데이션 */}
-        <LinearGradient colors={['#1DB954', '#0a8a3e']} style={styles.header}>
+        <ImageBackground source={season.image} resizeMode="cover" style={styles.header}>
           <View style={styles.headerTop}>
             <View>
-              <Text style={styles.greeting}>안녕하세요 👋</Text>
-              <Text style={styles.username}>{displayName}님</Text>
+              <Text style={[styles.greeting, { color: season.ink }]}>안녕하세요 👋</Text>
+              <Text style={[styles.username, { color: season.ink }]}>{displayName}님</Text>
             </View>
             <TouchableOpacity
               style={styles.startButton}
               onPress={() => router.push('/(tabs)/tracker')}
             >
-              <FontAwesome name="play" size={14} color="#1DB954" />
-              <Text style={styles.startButtonText}>덩산 시작</Text>
+              <FontAwesome name="play" size={14} color={season.accent} />
+              <Text style={[styles.startButtonText, { color: season.accent }]}>덩산 시작</Text>
             </TouchableOpacity>
           </View>
 
-          <View style={styles.quickStats}>
+          <View style={[styles.quickStats, { backgroundColor: 'rgba(255,255,255,0.82)' }]}>
             <View style={styles.quickStat}>
-              <Text style={styles.quickStatValue}>{stats.sessions}</Text>
-              <Text style={styles.quickStatLabel}>덩산 세션</Text>
+              <Text style={[styles.quickStatValue, { color: season.ink }]}>{stats.sessions}</Text>
+              <Text style={[styles.quickStatLabel, { color: season.ink }]}>덩산 세션</Text>
             </View>
-            <View style={styles.statDivider} />
+            <View style={[styles.statDivider, { backgroundColor: season.accent, opacity: 0.25 }]} />
             <View style={styles.quickStat}>
-              <Text style={styles.quickStatValue}>{stats.photoCount}장</Text>
-              <Text style={styles.quickStatLabel}>찍은 사진</Text>
+              <Text style={[styles.quickStatValue, { color: season.ink }]}>{stats.photoCount}장</Text>
+              <Text style={[styles.quickStatLabel, { color: season.ink }]}>찍은 사진</Text>
             </View>
-            <View style={styles.statDivider} />
+            <View style={[styles.statDivider, { backgroundColor: season.accent, opacity: 0.25 }]} />
             <View style={styles.quickStat}>
-              <Text style={styles.quickStatValue}>{stats.elevationGain}m</Text>
-              <Text style={styles.quickStatLabel}>누적 고도</Text>
+              <Text style={[styles.quickStatValue, { color: season.ink }]}>{stats.elevationGain}m</Text>
+              <Text style={[styles.quickStatLabel, { color: season.ink }]}>누적 고도</Text>
             </View>
           </View>
-        </LinearGradient>
+        </ImageBackground>
 
         <View style={styles.content}>
           {/* 날씨 + 유의성 테스트 카드 */}
@@ -133,8 +134,8 @@ export default function HomeScreen() {
               activeOpacity={0.85}
             >
               <View style={styles.recordBannerLeft}>
-                <View style={styles.recordBannerIcon}>
-                  <FontAwesome name="history" size={20} color="#1DB954" />
+                <View style={[styles.recordBannerIcon, { backgroundColor: season.pale }]}>
+                  <FontAwesome name="history" size={20} color={season.accent} />
                 </View>
                 <View style={styles.recordBannerText}>
                   <Text style={styles.recordBannerTitle}>내 덩산 기록</Text>

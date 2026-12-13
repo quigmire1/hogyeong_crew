@@ -1,3 +1,4 @@
+import { getSeasonTheme } from '@/constants/season-theme';
 import { FontAwesome } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
@@ -10,6 +11,8 @@ import { calculateElevationGain } from '../../utils/elevation';
 import { readLocalFileAsArrayBuffer } from '../../utils/storage';
 import { supabase, SUPABASE_STORAGE_BUCKETS } from '../../utils/supabase';
 import { getWeatherFairyResult, WeatherFairyResult } from '../../utils/weatherFairy';
+
+const season = getSeasonTheme();
 
 type ProfileStats = {
   sessionCount: number;
@@ -250,9 +253,9 @@ export default function ProfileScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={styles.container}>
+      <ScrollView style={[styles.container, { backgroundColor: season.pale }]}>
         <LinearGradient
-          colors={['#1DB954', '#0a8a3e']}
+          colors={season.header}
           style={styles.headerBackground}
         />
 
@@ -305,7 +308,7 @@ export default function ProfileScreen() {
 
         <View style={styles.statsContainer}>
           <View style={styles.statBox}>
-            <FontAwesome name="flag-checkered" size={24} color="#FF6B6B" />
+            <FontAwesome name="flag-checkered" size={24} color={season.accent} />
             <Text style={styles.statValue}>
               {profileStatsLoading ? '...' : profileStats.sessionCount.toLocaleString('ko-KR')}
             </Text>
@@ -332,7 +335,7 @@ export default function ProfileScreen() {
           <Text style={styles.sectionTitle}>날씨요정 지수 🧚</Text>
           <View style={styles.fairyCard}>
             {fairyLoading ? (
-              <ActivityIndicator color="#1DB954" />
+              <ActivityIndicator color={season.accent} />
             ) : fairy ? (
               <>
                 {/* 게이지 */}
@@ -491,7 +494,7 @@ export default function ProfileScreen() {
                 <Text style={{ color: '#333', fontWeight: '700' }}>취소</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.modalBtn, { backgroundColor: '#1DB954', flex: 2 }]}
+                style={[styles.modalBtn, { backgroundColor: season.accent, flex: 2 }]}
                 onPress={handleSaveDisplayName}
                 disabled={isSavingName}
               >
@@ -696,7 +699,7 @@ const styles = StyleSheet.create({
   fairyIndexText: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#1DB954',
+    color: season.accent,
   },
   gaugeTrack: {
     height: 10,
@@ -768,7 +771,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   infoHighlight: {
-    color: '#1DB954',
+    color: season.accent,
     fontWeight: '700',
   },
   infoBadgeList: {
@@ -879,7 +882,7 @@ const styles = StyleSheet.create({
   modalAvatarEdit: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1DB954',
+    backgroundColor: season.accent,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 14,
