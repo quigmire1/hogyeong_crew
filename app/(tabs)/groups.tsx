@@ -102,6 +102,8 @@ interface HikeParticipant {
   attended_count?: number;
   eligible_hike_count?: number;
   rank?: number;
+  fairy_index?: number | null;
+  fairy_hike_count?: number;
 }
 
 const formatMeetingDate = (iso: string) => {
@@ -200,7 +202,7 @@ export default function GroupsScreen() {
   const [participantModalHeading, setParticipantModalHeading] = useState('');
   const [participantModalTitle, setParticipantModalTitle] = useState('');
   const [participantMembers, setParticipantMembers] = useState<HikeParticipant[]>([]);
-  const [participantModalMode, setParticipantModalMode] = useState<'participants' | 'attendance'>('participants');
+  const [participantModalMode, setParticipantModalMode] = useState<'participants' | 'attendance' | 'fairy'>('participants');
   const [participantLoading, setParticipantLoading] = useState(false);
   const [locationPickerTarget, setLocationPickerTarget] = useState<'create' | 'edit' | null>(null);
   const [mountainPickerTarget, setMountainPickerTarget] = useState<'create' | 'edit' | null>(null);
@@ -659,6 +661,47 @@ export default function GroupsScreen() {
       setParticipantMembers(rankedMembers);
     } catch (e: any) {
       Alert.alert('오류', e.message ?? '그룹 멤버 목록을 불러오지 못했습니다.');
+      setParticipantModalVisible(false);
+    } finally {
+      setParticipantLoading(false);
+    }
+  };
+
+  const handleOpenGroupFairy = async (group: Group) => {
+    setParticipantModalMode('fairy');
+    setParticipantModalHeading('그룹 날씨요정 순위 🧚');
+    setParticipantModalTitle(`${group.name} · 완료된 그룹 덩산만`);
+    setParticipantMembers([]);
+    setParticipantModalVisible(true);
+    setParticipantLoading(true);
+
+    try {
+      const { data, error } = await supabase.rpc('get_group_weather_fairy_ranking', { p_group_id: group.id });
+      if (error) throw error;
+      const rows = (data ?? []) as { user_id: string; fairy_index: number | null; hike_count: number }[];
+      const members = await resolveMembersFromUserIds(rows.map((row) => row.user_id));
+      const rowByUser = new Map(rows.map((row) => [row.user_id, row]));
+      const ranked = members.map((member) => {
+        const row = rowByUser.get(member.user_id);
+        return {
+          ...member,
+          fairy_index: row?.fairy_index == null ? null : Number(row.fairy_index),
+          fairy_hike_count: Number(row?.hike_count ?? 0),
+        };
+      }).sort((a, b) => {
+        if (a.fairy_index === null) return b.fairy_index === null ? a.display_name.localeCompare(b.display_name, 'ko') : 1;
+        if (b.fairy_index === null) return -1;
+        return b.fairy_index - a.fairy_index || a.display_name.localeCompare(b.display_name, 'ko');
+      });
+      let lastIndex: number | null = null;
+      let lastRank = 0;
+      setParticipantMembers(ranked.map((member, index) => {
+        if (member.fairy_index !== null && member.fairy_index !== lastIndex) lastRank = index + 1;
+        lastIndex = member.fairy_index;
+        return { ...member, rank: member.fairy_index === null ? undefined : lastRank };
+      }));
+    } catch (e: any) {
+      Alert.alert('순위 조회 실패', e.message ?? '그룹 날씨요정 순위를 불러오지 못했습니다.');
       setParticipantModalVisible(false);
     } finally {
       setParticipantLoading(false);
@@ -1182,14 +1225,23 @@ export default function GroupsScreen() {
               <FontAwesome name="chevron-left" size={16} color="#FFF" />
               <Text style={styles.backBtnText}>그룹</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.groupMemberPill}
-              onPress={() => handleOpenGroupMembers(selectedGroup)}
-              activeOpacity={0.75}
-            >
-              <FontAwesome name="users" size={12} color={season.accent} />
-              <Text style={styles.groupMemberPillText}>{selectedGroup.member_count}명</Text>
-            </TouchableOpacity>
+            <View style={styles.groupHeaderPills}>
+              <TouchableOpacity
+                style={styles.groupMemberPill}
+                onPress={() => handleOpenGroupMembers(selectedGroup)}
+                activeOpacity={0.75}
+              >
+                <FontAwesome name="users" size={12} color={season.accent} />
+                <Text style={styles.groupMemberPillText}>{selectedGroup.member_count}명</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.groupMemberPill}
+                onPress={() => handleOpenGroupFairy(selectedGroup)}
+                activeOpacity={0.75}
+              >
+                <Text style={styles.groupMemberPillText}>🧚 날씨요정 순위</Text>
+              </TouchableOpacity>
+            </View>
           </View>
           <Text style={styles.headerTitle}>{selectedGroup.name}</Text>
           <Text style={styles.headerSub}>덩산 기록 · 최근 순</Text>
@@ -1333,9 +1385,23 @@ export default function GroupsScreen() {
               ) : participantMembers.length === 0 ? (
                 <View style={styles.participantEmptyBox}>
                   <Text style={styles.participantEmptyText}>
-                    {participantModalMode === 'attendance' ? '그룹 멤버가 없어요.' : '아직 참석 멤버가 없어요.'}
+                    {participantModalMode === 'attendance' ? '그룹 멤버가 없어요.' : participantModalMode === 'fairy' ? '순위를 표시할 멤버가 없어요.' : '아직 참석 멤버가 없어요.'}
                   </Text>
                 </View>
+              ) : participantModalMode === 'fairy' ? (
+                <ScrollView style={styles.participantList} contentContainerStyle={styles.participantListContent}>
+                  <Text style={styles.fairyHint}>이 그룹의 완료된 산행에서 기록을 마친 멤버만 집계합니다. 과거 미연결 기록은 제외됩니다.</Text>
+                  {participantMembers.map((member) => (
+                    <View key={member.user_id} style={[styles.attendanceRow, member.user_id === user?.id && styles.attendanceCurrentUserRow]}>
+                      <Text style={styles.attendanceRankText}>{member.rank ? `${member.rank}위` : '—'}</Text>
+                      <Text style={[styles.attendanceNameText, { color: theme.text }]} numberOfLines={1}>{member.display_name}</Text>
+                      <View style={styles.fairyScoreBox}>
+                        <Text style={styles.attendanceRateText}>{member.fairy_index == null ? '기록 없음' : `${member.fairy_index.toFixed(1)}점`}</Text>
+                        {member.fairy_index != null && <Text style={styles.attendanceCountText}>완료 {member.fairy_hike_count ?? 0}회</Text>}
+                      </View>
+                    </View>
+                  ))}
+                </ScrollView>
               ) : participantModalMode === 'attendance' ? (
                 <ScrollView style={styles.participantList} contentContainerStyle={styles.participantListContent}>
                   <View style={[styles.attendanceTableHead, { borderBottomColor: isDark ? '#2A2A2A' : '#EDF1F4' }]}>
@@ -1550,6 +1616,7 @@ const styles = StyleSheet.create({
   addBtnText: { color: season.accent, fontWeight: '700', fontSize: 13 },
   groupMemberPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#FFF', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16 },
   groupMemberPillText: { color: season.accent, fontSize: 12, fontWeight: '800' },
+  groupHeaderPills: { alignItems: 'flex-end', gap: 7 },
   listPad: { padding: 18, paddingTop: 14 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   empty: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
@@ -1660,6 +1727,8 @@ const styles = StyleSheet.create({
   attendanceRankText: { width: 48, color: '#6F7A85', fontSize: 13, fontWeight: '900' },
   attendanceNameText: { flex: 1, paddingRight: 10, fontSize: 14, fontWeight: '800' },
   attendanceRateBox: { width: 84, alignItems: 'flex-end' },
+  fairyScoreBox: { minWidth: 92, alignItems: 'flex-end' },
+  fairyHint: { color: '#667085', fontSize: 12, lineHeight: 18, marginBottom: 4 },
   attendanceRateText: { color: season.accent, fontSize: 15, fontWeight: '900' },
   attendanceCountText: { color: '#8A949E', fontSize: 11, fontWeight: '700', marginTop: 2 },
   input: { borderWidth: 1, borderRadius: 12, padding: 13, marginBottom: 12, fontSize: 15 },

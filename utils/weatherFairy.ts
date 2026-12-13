@@ -13,6 +13,7 @@ export interface HikeSession {
   started_at: string;
   ended_at: string;
   weather_score: number; // 0-100 (높을수록 좋은 날씨)
+  group_hike_id?: string | null;
   location_name?: string;
   temp?: number;
   wind_speed?: number;

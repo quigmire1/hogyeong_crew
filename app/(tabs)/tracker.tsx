@@ -362,6 +362,7 @@ export default function TrackerScreen() {
             started_at: startedAt,
             ended_at: new Date().toISOString(),
             weather_score: safety.score,
+            group_hike_id: activeGroupHikeId,
             temp: w.temp,
             wind_speed: w.windSpeed,
             location_name: w.cityName || undefined,
