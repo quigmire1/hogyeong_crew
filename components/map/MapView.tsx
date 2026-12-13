@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, requireNativeComponent, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { getTrackingMapProvider } from '../../utils/mapProvider';
+import { getSeasonTheme } from '@/constants/season-theme';
 
 let NativeMapView: any = View;
 let Marker: any = View;
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     margin: 10,
     borderWidth: 2,
-    borderColor: '#FF6B6B',
+    borderColor: getSeasonTheme().accent,
   },
   map: {
     width: '100%',

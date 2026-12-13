@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import * as Location from 'expo-location';
+import { getSeasonTheme } from '@/constants/season-theme';
 import {
   fetchWeather,
   evaluateHikingSafety,
@@ -43,7 +44,7 @@ export function WeatherBadge({ lat, lon }: Props) {
     })();
   }, [lat, lon]);
 
-  if (loading) return <ActivityIndicator size="small" color="#FFF" style={{ marginRight: 8 }} />;
+  if (loading) return <ActivityIndicator size="small" color={getSeasonTheme().accent} style={{ marginRight: 8 }} />;
   if (!weather || !safety) return null;
 
   const safetyColor = safety.level === 'safe' ? '#2ECC71' : safety.level === 'caution' ? '#F39C12' : '#E74C3C';
@@ -61,7 +62,7 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.82)',
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   temp: {
-    color: '#FFF',
+    color: getSeasonTheme().ink,
     fontSize: 14,
     fontWeight: '700',
   },
