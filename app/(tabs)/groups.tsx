@@ -2,7 +2,7 @@ import { getSeasonTheme } from '@/constants/season-theme';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   StyleSheet, View, Text, ScrollView, TouchableOpacity,
-  FlatList, Modal, TextInput, Alert, ActivityIndicator, Share, Image,
+  FlatList, Modal, TextInput, Alert, ActivityIndicator, Share, Image, ImageBackground,
 } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -1175,7 +1175,8 @@ export default function GroupsScreen() {
   if (view === 'hikes' && selectedGroup) {
     return (
       <View style={[styles.container, { backgroundColor: isDark ? '#000' : season.pale }]}>
-        <LinearGradient colors={season.header} style={styles.header}>
+        <ImageBackground source={season.image} resizeMode="cover" style={styles.header} imageStyle={styles.headerImage}>
+          <View pointerEvents="none" style={styles.headerShade} />
           <View style={styles.hikeHeaderTopRow}>
             <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
               <FontAwesome name="chevron-left" size={16} color="#FFF" />
@@ -1196,7 +1197,7 @@ export default function GroupsScreen() {
             <FontAwesome name="plus" size={13} color={season.accent} />
             <Text style={styles.addBtnText}>덩산 등록</Text>
           </TouchableOpacity>
-        </LinearGradient>
+        </ImageBackground>
 
         {loading ? (
           <View style={styles.center}><ActivityIndicator size="large" color={theme.tint} /></View>
@@ -1404,7 +1405,8 @@ export default function GroupsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: isDark ? '#000' : season.pale }]}>
-      <LinearGradient colors={season.header} style={styles.header}>
+      <ImageBackground source={season.image} resizeMode="cover" style={styles.header} imageStyle={styles.headerImage}>
+        <View pointerEvents="none" style={styles.headerShade} />
         <Text style={styles.headerTitle}>그룹</Text>
         <Text style={styles.headerSub}>함께 오르는 즐거움 ⛰️</Text>
         <View style={styles.headerActions}>
@@ -1417,7 +1419,7 @@ export default function GroupsScreen() {
             <Text style={[styles.addBtnText, { color: '#3B1D1D' }]}>그룹 만들기</Text>
           </TouchableOpacity>
         </View>
-      </LinearGradient>
+      </ImageBackground>
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator size="large" color={theme.tint} /></View>
@@ -1536,6 +1538,8 @@ export default function GroupsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingTop: 55, paddingBottom: 22, paddingHorizontal: 22, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 },
+  headerImage: { borderBottomLeftRadius: 30, borderBottomRightRadius: 30 },
+  headerShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.42)', borderBottomLeftRadius: 30, borderBottomRightRadius: 30 },
   hikeHeaderTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   backBtnText: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '600' },

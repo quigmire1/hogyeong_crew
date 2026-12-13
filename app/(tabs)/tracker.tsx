@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity, ActivityIndicator, Alert, ImageBackground } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
@@ -17,6 +17,7 @@ import { saveHikeSession } from '../../utils/weatherFairy';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../utils/supabase';
 import { persistTrackerPhoto } from '../../utils/storage';
+import { getSeasonTheme } from '@/constants/season-theme';
 
 const formatElapsedTime = (totalSeconds: number) => {
   const hours = Math.floor(totalSeconds / 3600);
@@ -52,6 +53,7 @@ const EMPTY_PENDING_SYNC_COUNTS: PendingSyncCounts = {
 };
 
 export default function TrackerScreen() {
+  const season = getSeasonTheme();
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme ?? 'light'];
   const { user } = useAuth();
@@ -565,11 +567,11 @@ export default function TrackerScreen() {
   const hasPendingSync = pendingSyncCounts.total > 0;
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <View style={[styles.header, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
+    <View style={[styles.container, { backgroundColor: colorScheme === 'dark' ? theme.background : season.pale }]}>
+      <ImageBackground source={season.image} resizeMode="cover" style={[styles.header, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
         <View style={styles.titleBox}>
-          {activeGroupHikeTitle ? <Text style={styles.groupTrackerLabel}>그룹 덩산</Text> : null}
-          <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>{headerTitle}</Text>
+          {activeGroupHikeTitle ? <Text style={[styles.groupTrackerLabel, { color: season.accent }]}>그룹 덩산</Text> : null}
+          <Text style={[styles.title, { color: season.ink }]} numberOfLines={1}>{headerTitle}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <WeatherBadge
@@ -584,7 +586,7 @@ export default function TrackerScreen() {
             )}
           </TouchableOpacity>
         </View>
-      </View>
+      </ImageBackground>
 
       {hasPendingSync && (
         <TouchableOpacity

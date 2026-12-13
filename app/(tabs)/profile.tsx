@@ -2,9 +2,8 @@ import { getSeasonTheme } from '@/constants/season-theme';
 import { FontAwesome } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ImageBackground, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { getAllSessions, getLocationsBySession, LocationRecord } from '../../utils/database';
 import { calculateElevationGain } from '../../utils/elevation';
@@ -254,10 +253,7 @@ export default function ProfileScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={[styles.container, { backgroundColor: season.pale }]}>
-        <LinearGradient
-          colors={season.header}
-          style={styles.headerBackground}
-        />
+        <ImageBackground source={season.image} resizeMode="cover" style={styles.headerBackground} />
 
         <View style={styles.profileSection}>
           {/* 아바타 + 편집 오버레이 */}
