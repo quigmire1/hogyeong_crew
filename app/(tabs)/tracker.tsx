@@ -567,8 +567,8 @@ export default function TrackerScreen() {
   const hasPendingSync = pendingSyncCounts.total > 0;
 
   return (
-    <View style={[styles.container, { backgroundColor: colorScheme === 'dark' ? theme.background : season.pale }]}>
-      <ImageBackground source={season.image} resizeMode="cover" style={[styles.header, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
+    <ImageBackground source={season.trackerImage} resizeMode="cover" style={styles.container}>
+      <View style={[styles.header, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
         <View style={styles.titleBox}>
           {activeGroupHikeTitle ? <Text style={[styles.groupTrackerLabel, { color: season.accent }]}>그룹 덩산</Text> : null}
           <Text style={[styles.title, { color: season.ink }]} numberOfLines={1}>{headerTitle}</Text>
@@ -586,7 +586,7 @@ export default function TrackerScreen() {
             )}
           </TouchableOpacity>
         </View>
-      </ImageBackground>
+      </View>
 
       {hasPendingSync && (
         <TouchableOpacity
@@ -658,7 +658,7 @@ export default function TrackerScreen() {
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </ImageBackground>
   );
 }
 
@@ -715,6 +715,9 @@ const styles = StyleSheet.create({
   mapContainer: {
     flex: 1,
     position: 'relative',
+    marginHorizontal: 14,
+    borderRadius: 18,
+    overflow: 'hidden',
   },
   controls: {
     padding: 20,
