@@ -1,5 +1,7 @@
 import { getSeasonTheme } from '@/constants/season-theme';
 import { FontAwesome } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { useSupportUnread } from '@/contexts/SupportUnreadContext';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useState } from 'react';
@@ -65,6 +67,9 @@ const getLevelLabel = (stats: ProfileStats) => {
 };
 
 export default function ProfileScreen() {
+  const router = useRouter();
+  const { counts } = useSupportUnread();
+  const supportUnread = counts.user + counts.operator;
   const { user, signOut, refreshUser } = useAuth();
   const [fairy, setFairy] = useState<WeatherFairyResult | null>(null);
   const [fairyLoading, setFairyLoading] = useState(true);
@@ -326,6 +331,19 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        <TouchableOpacity style={styles.supportEntry} onPress={() => router.push('/support')} activeOpacity={0.85}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.supportEntryTitle}>운영자에게 불편 신고하기</Text>
+            <Text style={styles.supportEntrySub}>내 요청과 답변 확인</Text>
+          </View>
+          {supportUnread > 0 && (
+            <View style={styles.supportBadge}>
+              <Text style={styles.supportBadgeText}>{supportUnread}</Text>
+            </View>
+          )}
+          <FontAwesome name="chevron-right" size={14} color="#87939B" />
+        </TouchableOpacity>
+
         {/* 날씨요정 지수 카드 */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>날씨요정 지수 🧚</Text>
@@ -508,6 +526,11 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  supportEntry: { marginHorizontal: 20, marginTop: 20, padding: 18, borderRadius: 18, backgroundColor: '#FFF', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  supportEntryTitle: { fontSize: 16, fontWeight: '800', color: '#1F2937' },
+  supportEntrySub: { fontSize: 12, color: '#667085', marginTop: 4 },
+  supportBadge: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: '#D92D20', alignItems: 'center', justifyContent: 'center' },
+  supportBadgeText: { color: '#FFF', fontSize: 11, fontWeight: '800' },
   container: {
     flex: 1,
     backgroundColor: '#F5F7FA',

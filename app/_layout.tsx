@@ -10,6 +10,7 @@ import { rememberAuthCallbackUrl } from '@/utils/authCallback';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { SupportUnreadProvider } from '@/contexts/SupportUnreadContext';
 import { initDB } from '@/utils/database';
 import { restoreCloudBackupToLocal } from '@/utils/sync';
 import { registerPushToken } from '@/utils/pushNotifications';
@@ -95,6 +96,7 @@ function RootLayoutNav() {
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
         <Stack.Screen name="records" options={{ headerShown: false }} />
+        <Stack.Screen name="support" options={{ headerShown: false }} />
       </Stack>
       <StatusBar style="auto" />
     </ThemeProvider>
@@ -112,7 +114,9 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <RootLayoutNav />
+      <SupportUnreadProvider>
+        <RootLayoutNav />
+      </SupportUnreadProvider>
     </AuthProvider>
   );
 }

@@ -5,12 +5,16 @@ import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useSupportUnread } from '@/contexts/SupportUnreadContext';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const { counts, refresh } = useSupportUnread();
+  const unread = counts.user + counts.operator;
 
   return (
     <Tabs
+      screenListeners={{ state: () => { void refresh(); } }}
       screenOptions={{
         tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
         headerShown: false,
@@ -46,6 +50,8 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: '내 정보',
+          tabBarBadge: unread > 0 ? unread : undefined,
+          tabBarBadgeStyle: { backgroundColor: '#D92D20', color: '#FFF' },
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.fill" color={color} />,
         }}
       />
