@@ -7,6 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, ImageBackground, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
+import { appAvatarUrl, appDisplayName, normalizeAvatarUrl } from '../../utils/appProfile';
 import { getAllSessions, getLocationsBySession, LocationRecord } from '../../utils/database';
 import { calculateElevationGain } from '../../utils/elevation';
 import { readLocalFileAsArrayBuffer } from '../../utils/storage';
@@ -70,12 +71,11 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { counts } = useSupportUnread();
   const supportUnread = counts.user + counts.operator;
-  const { user, signOut, refreshUser } = useAuth();
+  const { user, appProfile, saveAppProfile, signOut } = useAuth();
   const [fairy, setFairy] = useState<WeatherFairyResult | null>(null);
   const [fairyLoading, setFairyLoading] = useState(true);
   const [profileStats, setProfileStats] = useState<ProfileStats>(DEFAULT_PROFILE_STATS);
   const [profileStatsLoading, setProfileStatsLoading] = useState(true);
-  const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
@@ -91,16 +91,9 @@ export default function ProfileScreen() {
       .finally(() => setFairyLoading(false));
   }, [user]);
 
-  const displayName = user?.user_metadata?.full_name
-    ?? user?.user_metadata?.name
-    ?? user?.email?.split('@')[0]
-    ?? '크루원';
-
-  const avatarUrl = (avatarUri
-    ?? user?.user_metadata?.avatar_url
-    ?? user?.user_metadata?.picture
-    ?? `https://i.pravatar.cc/150?u=${user?.id}`)
-    .replace(/^http:\/\/k\.kakaocdn\.net\//i, 'https://k.kakaocdn.net/');
+  const displayName = appDisplayName(user, appProfile);
+  const avatarUrl = normalizeAvatarUrl(appAvatarUrl(user, appProfile)
+    ?? `https://i.pravatar.cc/150?u=${user?.id}`);
 
   const provider = user?.app_metadata?.provider ?? 'email';
   const levelLabel = getLevelLabel(profileStats);
@@ -216,16 +209,8 @@ export default function ProfileScreen() {
       const { data: urlData } = supabase.storage.from(SUPABASE_STORAGE_BUCKETS.AVATARS).getPublicUrl(fileName);
       const publicUrl = urlData.publicUrl;
 
-      // 3. Supabase 사용자 메타데이터 업데이트
-      const { error: updateError } = await supabase.auth.updateUser({
-        data: { avatar_url: publicUrl },
-      });
-
-      if (updateError) throw updateError;
-
-      // 4. 화면에 즉시 반영
-      await refreshUser();
-      setAvatarUri(publicUrl);
+      // 앱 전용 프로필에 저장: 카카오 재로그인에서 덮어쓰지 않습니다.
+      await saveAppProfile({ avatar_url: publicUrl });
       Alert.alert('완료', '프로필 사진이 변경되었습니다!');
     } catch (e: any) {
       Alert.alert('오류', e.message ?? '사진 업로드에 실패했습니다.');
@@ -242,11 +227,7 @@ export default function ProfileScreen() {
     }
     setIsSavingName(true);
     try {
-      const { error } = await supabase.auth.updateUser({
-        data: { full_name: newDisplayName.trim() },
-      });
-      if (error) throw error;
-      await refreshUser();
+      await saveAppProfile({ display_name: newDisplayName.trim() });
       setEditModalVisible(false);
       Alert.alert('완료', '닉네임이 저장되었습니다!');
     } catch (e: any) {

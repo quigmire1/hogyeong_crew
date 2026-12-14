@@ -15,6 +15,7 @@ import { supabase } from '../../utils/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { geocodeHikeLocation } from '../../utils/geocoding';
 import HikeLocationPicker from '../../components/HikeLocationPicker';
+import { appAvatarUrl, appDisplayName, normalizeAvatarUrl } from '../../utils/appProfile';
 
 const season = getSeasonTheme();
 
@@ -175,7 +176,7 @@ export default function GroupsScreen() {
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme ?? 'light'];
   const isDark = colorScheme === 'dark';
-  const { user } = useAuth();
+  const { user, appProfile } = useAuth();
   const router = useRouter();
 
   // view: 'groups' = 그룹 목록, 'hikes' = 그룹 덩산 기록
@@ -225,14 +226,8 @@ export default function GroupsScreen() {
   const [datePickerTarget, setDatePickerTarget] = useState<'create' | 'edit'>('create');
   const [pickerMode, setPickerMode] = useState<'date' | 'time'>('date');
 
-  const currentUserDisplayName = user?.user_metadata?.full_name
-    ?? user?.user_metadata?.name
-    ?? user?.email?.split('@')[0]
-    ?? '크루원';
-
-  const currentUserAvatarUrl = user?.user_metadata?.avatar_url
-    ?? user?.user_metadata?.picture
-    ?? null;
+  const currentUserDisplayName = appDisplayName(user, appProfile);
+  const currentUserAvatarUrl = appAvatarUrl(user, appProfile);
 
   const getDatePickerBaseDate = (target: 'create' | 'edit') => {
     const rawDate = target === 'edit' ? editHike.meeting_at : newHike.meeting_at;
@@ -535,7 +530,19 @@ export default function GroupsScreen() {
       (profileRows ?? []).forEach((profile: any) => {
         profileMap.set(profile.id, {
           display_name: profile.full_name,
-          avatar_url: profile.avatar_url,
+          avatar_url: profile.avatar_url ? normalizeAvatarUrl(profile.avatar_url) : undefined,
+        });
+      });
+
+      const { data: appRows, error: appError } = await supabase
+        .from('app_profiles')
+        .select('user_id, display_name, avatar_url')
+        .in('user_id', uniqueUserIds);
+      if (appError) console.warn('[Groups] Failed to load app profiles:', appError.message);
+      (appRows ?? []).forEach((profile: any) => {
+        profileMap.set(profile.user_id, {
+          display_name: profile.display_name,
+          avatar_url: profile.avatar_url ? normalizeAvatarUrl(profile.avatar_url) : undefined,
         });
       });
     }

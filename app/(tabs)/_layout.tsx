@@ -1,16 +1,24 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useSupportUnread } from '@/contexts/SupportUnreadContext';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const { counts, refresh } = useSupportUnread();
+  const { user, appProfileLoading } = useAuth();
   const unread = counts.user + counts.operator;
+
+  // 재로그인 직후 카카오 프로필이 잠깐 보였다가 앱 프로필로 바뀌지 않도록 합니다.
+  if (user && appProfileLoading) {
+    return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator /></View>;
+  }
 
   return (
     <Tabs

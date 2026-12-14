@@ -9,19 +9,17 @@ import { getAllSessions, getLocationsBySession, getPhotosBySession } from '@/uti
 import { calculateElevationGain } from '@/utils/elevation';
 import { GalleryPhoto, PhotoLightbox } from '@/components/PhotoModals';
 import { getSeasonTheme } from '@/constants/season-theme';
+import { appDisplayName } from '@/utils/appProfile';
 
 export default function HomeScreen() {
-  const { user } = useAuth();
+  const { user, appProfile } = useAuth();
   const season = getSeasonTheme();
   const router = useRouter();
   const [stats, setStats] = useState({ sessions: 0, elevationGain: 0, photoCount: 0 });
   const [recentPhotos, setRecentPhotos] = useState<GalleryPhoto[]>([]);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
 
-  const displayName = user?.user_metadata?.full_name
-    ?? user?.user_metadata?.name
-    ?? user?.email?.split('@')[0]
-    ?? '크루원';
+  const displayName = appDisplayName(user, appProfile);
 
   useFocusEffect(
     useCallback(() => {
