@@ -96,10 +96,11 @@ export default function ProfileScreen() {
     ?? user?.email?.split('@')[0]
     ?? '크루원';
 
-  const avatarUrl = avatarUri
+  const avatarUrl = (avatarUri
     ?? user?.user_metadata?.avatar_url
     ?? user?.user_metadata?.picture
-    ?? `https://i.pravatar.cc/150?u=${user?.id}`;
+    ?? `https://i.pravatar.cc/150?u=${user?.id}`)
+    .replace(/^http:\/\/k\.kakaocdn\.net\//i, 'https://k.kakaocdn.net/');
 
   const provider = user?.app_metadata?.provider ?? 'email';
   const levelLabel = getLevelLabel(profileStats);
@@ -261,13 +262,13 @@ export default function ProfileScreen() {
         <ImageBackground source={season.image} resizeMode="cover" style={styles.headerBackground} />
 
         <View style={styles.profileSection}>
-          {/* 아바타 + 편집 오버레이 */}
-          <TouchableOpacity style={styles.avatarContainer} onPress={handlePickAvatar} disabled={isUploadingAvatar}>
-            <Image source={{ uri: avatarUrl }} style={styles.avatar} />
-            <View style={styles.avatarEditOverlay}>
+          {/* 사진을 가리지 않는 작은 편집 버튼 */}
+          <TouchableOpacity style={styles.avatarContainer} onPress={handlePickAvatar} disabled={isUploadingAvatar} accessibilityLabel="프로필 사진 변경">
+            <Image source={{ uri: avatarUrl }} style={styles.avatar} resizeMode="cover" />
+            <View style={styles.avatarCameraBadge}>
               {isUploadingAvatar
-                ? <ActivityIndicator size="small" color="#FFF" />
-                : <FontAwesome name="camera" size={16} color="#FFF" />
+                ? <ActivityIndicator size="small" color={season.ink} />
+                : <FontAwesome name="camera" size={15} color={season.ink} />
               }
             </View>
             {provider === 'kakao' && (
@@ -548,6 +549,8 @@ const styles = StyleSheet.create({
   },
   avatarContainer: {
     position: 'relative',
+    width: 120,
+    height: 120,
   },
   avatar: {
     width: 120,
@@ -557,23 +560,24 @@ const styles = StyleSheet.create({
     borderColor: '#FFF',
     backgroundColor: '#E0E0E0',
   },
-  avatarEditOverlay: {
+  avatarCameraBadge: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    left: 0,
-    top: 0,
-    borderRadius: 60,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#FFF',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 4,
-    borderColor: 'transparent',
+    borderWidth: 2,
+    borderColor: '#FFF',
+    elevation: 3,
   },
   providerBadge: {
     position: 'absolute',
     bottom: 4,
-    right: 4,
+    left: 4,
     backgroundColor: '#FEE500',
     width: 32,
     height: 32,
