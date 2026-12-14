@@ -100,23 +100,24 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
 
-          <View style={[styles.quickStats, { backgroundColor: 'rgba(255,255,255,0.82)' }]}>
-            <View style={styles.quickStat}>
-              <Text style={[styles.quickStatValue, { color: season.ink }]}>{stats.sessions}</Text>
-              <Text style={[styles.quickStatLabel, { color: season.ink }]}>덩산 세션</Text>
-            </View>
-            <View style={[styles.statDivider, { backgroundColor: season.accent, opacity: 0.25 }]} />
-            <View style={styles.quickStat}>
-              <Text style={[styles.quickStatValue, { color: season.ink }]}>{stats.photoCount}장</Text>
-              <Text style={[styles.quickStatLabel, { color: season.ink }]}>찍은 사진</Text>
-            </View>
-            <View style={[styles.statDivider, { backgroundColor: season.accent, opacity: 0.25 }]} />
-            <View style={styles.quickStat}>
-              <Text style={[styles.quickStatValue, { color: season.ink }]}>{stats.elevationGain}m</Text>
-              <Text style={[styles.quickStatLabel, { color: season.ink }]}>누적 고도</Text>
-            </View>
-          </View>
         </ImageBackground>
+
+        <View style={[styles.quickStats, { backgroundColor: 'rgba(255,255,255,0.9)' }]}>
+          <View style={styles.quickStat}>
+            <Text style={[styles.quickStatValue, { color: season.ink }]}>{stats.sessions}</Text>
+            <Text style={[styles.quickStatLabel, { color: season.ink }]}>덩산 세션</Text>
+          </View>
+          <View style={[styles.statDivider, { backgroundColor: season.accent, opacity: 0.25 }]} />
+          <View style={styles.quickStat}>
+            <Text style={[styles.quickStatValue, { color: season.ink }]}>{stats.photoCount}장</Text>
+            <Text style={[styles.quickStatLabel, { color: season.ink }]}>찍은 사진</Text>
+          </View>
+          <View style={[styles.statDivider, { backgroundColor: season.accent, opacity: 0.25 }]} />
+          <View style={styles.quickStat}>
+            <Text style={[styles.quickStatValue, { color: season.ink }]}>{stats.elevationGain}m</Text>
+            <Text style={[styles.quickStatLabel, { color: season.ink }]}>누적 고도</Text>
+          </View>
+        </View>
 
         <View style={styles.content}>
           {/* 날씨 + 유의성 테스트 카드 */}
@@ -191,7 +192,7 @@ const styles = StyleSheet.create({
     paddingTop: 60,
     paddingBottom: 30,
     paddingHorizontal: 22,
-    gap: 20,
+    minHeight: 225,
   },
   headerTop: {
     flexDirection: 'row',
@@ -228,6 +229,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.15)',
     borderRadius: 16,
     padding: 16,
+    marginHorizontal: 22,
+    marginTop: 12,
   },
   quickStat: {
     flex: 1,
