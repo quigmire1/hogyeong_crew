@@ -15,6 +15,17 @@
 
 키스토어 파일과 키체인 비밀번호를 **각각 안전하게 백업**한다. 이 두 가지를 Git, `.env`, 메신저, 공개 파일에 넣지 않는다. 키스토어를 임의로 새로 만들면 기존 Play 앱의 업데이트에 사용할 수 없다. 이 키는 *업로드 키*이며, Play App Signing의 *앱 서명 키*와 다르다.
 
+## Play Developer API 연결
+
+- Cloud 프로젝트 `deongsan-ec7fc`에서 Android Publisher API를 활성화했다.
+- 전용 서비스 계정: `hogyeong-play-internal@deongsan-ec7fc.iam.gserviceaccount.com` (Cloud 프로젝트 IAM 역할 없음).
+- 자격증명: `~/.config/hogyeong-crew/play-api-service-account.json` (Git 밖, 파일 권한 600). 키 JSON은 Git·메신저·빌드 산출물에 넣지 않는다.
+- Play Console → 사용자 및 권한에서 이 서비스 계정에 **호경크루 앱 한정** `View app information (read only)` 및 `Release apps to testing tracks`만 부여한다. 계정 전체 권한·프로덕션 출시 권한은 부여하지 않는다.
+- 연결 확인: `npm run check:play:api`. OAuth 토큰을 얻고 임시 edit에서 내부 테스트 트랙을 읽은 다음 edit을 삭제한다. 데이터나 출시 상태는 변경하지 않는다.
+- 현재 Play Console의 **이메일 테스터 목록 추가는 Android Publisher API의 Testers 리소스에서 지원하지 않는다**. 해당 API는 Google Groups만 지원한다. 현재 이메일 목록을 계속 쓰면 테스터 추가는 콘솔에서 수행해야 한다. 향후 Google Groups로 전환하면 별도 자동화 검토가 가능하다.
+
+API 연결만으로 버전이 자동 배포되지는 않는다. 새 버전마다 `versionCode` 증가, AAB 빌드·서명 확인, 내부 테스트 트랙 출시 작업이 필요하다.
+
 ## Play Console에서 할 일
 
 1. 계정 소유자가 맥북 브라우저로 Play Console에 로그인해 새 앱을 생성하고 패키지명·앱 이름을 확인한다.
