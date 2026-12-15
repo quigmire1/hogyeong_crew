@@ -12,6 +12,7 @@
     "firebase:login": "npx --yes firebase-tools@15.22.0 login",
     "firebase:login:no-localhost": "npx --yes firebase-tools@15.22.0 login --no-localhost",
     "distribute:android": "bash scripts/distribute-android-firebase.sh",
+    "build:play:android": "bash scripts/build-play-android.sh",
     "postinstall": "patch-package"
   },
   "dependencies": {

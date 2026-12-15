@@ -2,6 +2,8 @@ import { ExpoConfig, ConfigContext } from 'expo/config';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const withHogyeongKakaoMap = require('./plugins/withHogyeongKakaoMap');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const withPlayUploadSigning = require('./plugins/withPlayUploadSigning');
 
 const googleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 const kakaoNativeAppKey = process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY || "";
@@ -48,7 +50,8 @@ const plugins: NonNullable<ExpoConfig["plugins"]> = [
     }
   ],
   "expo-notifications",
-  withHogyeongKakaoMap as any
+  withHogyeongKakaoMap as any,
+  withPlayUploadSigning as any
 ];
 
 if (kakaoNativeAppKey) {

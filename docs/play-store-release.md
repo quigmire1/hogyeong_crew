@@ -1,0 +1,26 @@
+# 덩산 Google Play 준비
+
+## 맥북 빌드
+
+- Play 업로드 키: `~/.config/hogyeong-crew/play-upload.p12` (Git 밖, 소유자만 읽기)
+- 비밀번호: macOS 로그인 키체인 항목 `com.quigmire1.hogyeongcrew.play-upload`
+- 빌드: `npm run build:play:android`
+- 결과: `builds/hogyeong-crew-play-release.aab` (Git 무시)
+- 앱 ID: `com.quigmire1.hogyeongcrew`
+- 최초 빌드 버전: `versionCode 1`, `versionName 1.0.0`, `targetSdkVersion 36`
+
+빌드 스크립트는 Expo prebuild 후 *Play AAB에만* 업로드 키를 적용한다. 기존 Firebase 테스트 APK는 디버그 키 서명을 유지한다. 버전 업데이트 때는 `versionCode`를 반드시 증가시키고 빌드·서명을 다시 확인한다.
+
+## 키 보관
+
+키스토어 파일과 키체인 비밀번호를 **각각 안전하게 백업**한다. 이 두 가지를 Git, `.env`, 메신저, 공개 파일에 넣지 않는다. 키스토어를 임의로 새로 만들면 기존 Play 앱의 업데이트에 사용할 수 없다. 이 키는 *업로드 키*이며, Play App Signing의 *앱 서명 키*와 다르다.
+
+## Play Console에서 할 일
+
+1. 계정 소유자가 맥북 브라우저로 Play Console에 로그인해 새 앱을 생성하고 패키지명·앱 이름을 확인한다.
+2. Play App Signing을 설정하고 위 AAB를 테스트 트랙에 업로드한다. 첫 업로드 전에는 배포·게시를 누르지 않는다.
+3. Play가 발급하는 **앱 서명 인증서**의 지문/키 해시를 확인해 필요한 Kakao 로그인, Google Maps, Firebase 등 공급자 설정에 등록한다. 업로드 인증서 지문과 혼동하지 않는다.
+4. 스토어 문구·스크린샷·아이콘, 개인정보처리방침, 데이터 보안·앱 접근·권한(위치/백그라운드 위치 등) 신고를 실제 동작에 맞게 작성한다.
+5. 내부/비공개 테스트에서 Play 설치본의 로그인·지도·위치 기록·알림을 검증한 뒤 공개 배포 여부를 결정한다.
+
+주의: 현재 Firebase 테스트 APK는 디버그 인증서로 서명되었다. Play 설치본은 다른 인증서로 서명되므로 같은 기기에서 그대로 덮어 설치할 수 없다. 기존 앱의 **로컬 기록 백업·복원 확인 후** 테스트 APK를 제거해야 한다. 앱 삭제는 로컬 데이터를 지울 수 있다.
