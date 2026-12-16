@@ -35,3 +35,13 @@ API 연결만으로 버전이 자동 배포되지는 않는다. 새 버전마다
 5. 내부/비공개 테스트에서 Play 설치본의 로그인·지도·위치 기록·알림을 검증한 뒤 공개 배포 여부를 결정한다.
 
 주의: 현재 Firebase 테스트 APK는 디버그 인증서로 서명되었다. Play 설치본은 다른 인증서로 서명되므로 같은 기기에서 그대로 덮어 설치할 수 없다. 기존 앱의 **로컬 기록 백업·복원 확인 후** 테스트 APK를 제거해야 한다. 앱 삭제는 로컬 데이터를 지울 수 있다.
+
+## Play 설치본 Kakao 지도 인증
+
+2026-12-16 Play Console의 **Protected with Play → Manage Play app signing**에서 현재 배포 인증서를 다운로드해 확인했다.
+
+- Play 배포 인증서 SHA-256: `30:0E:4B:65:E7:B2:CE:DC:0E:9F:5F:B6:83:FA:23:45:F3:2A:D6:39:F2:BF:4D:C9:F9:C1:08:B1:07:C4:1A:32`
+- SHA-1: `54:1E:F9:D6:01:88:4A:27:30:40:35:2A:65:BC:C7:4C:F9:8A:98:71`
+- Kakao Android 키 해시(Base64 SHA-1): `VB751gGISicwQDUqZbzHTPmKmHE=`
+
+Kakao Developers 덩산 앱의 기본 네이티브 앱 키에 위 해시를 추가했다. 기존 Firebase 테스트 APK 해시도 유지했다. Play 앱 서명 키가 변경되거나 Google의 다른 배포 인증서가 적용되면 새 인증서의 해시를 다시 등록해야 한다. 지도 표시 문제를 확인할 때는 먼저 Play 설치본의 실제 서명과 Android 로그를 확인한다. 현재 연결된 USB 테스트폰에는 Firebase 테스트 APK가 설치돼 있으므로, Play 설치본 실기기 재확인은 별도로 필요하다.
