@@ -14,6 +14,7 @@ import { SupportUnreadProvider } from '@/contexts/SupportUnreadContext';
 import { initDB } from '@/utils/database';
 import { restoreCloudBackupToLocal } from '@/utils/sync';
 import { registerPushToken } from '@/utils/pushNotifications';
+import { getPendingGroupInvite } from '@/utils/groupInvite';
 
 // Background Task가 가장 먼저 등록되도록 import
 import '@/tasks/locationTask';
@@ -79,13 +80,15 @@ function RootLayoutNav() {
 
     const inAuthGroup = segments[0] === '(auth)';
     const inAuthCallback = segments.join('/') === 'auth/callback';
+    const inJoinLink = segments[0] === 'join';
 
-    if (!session && !inAuthGroup && !inAuthCallback) {
+    if (!session && !inAuthGroup && !inAuthCallback && !inJoinLink) {
       // 인증되지 않았는데 다른 화면에 있다면 로그인 화면으로 리다이렉트
       router.replace('/(auth)/login');
     } else if (session && inAuthGroup) {
-      // 이미 인증되었는데 로그인 화면에 있다면 탭 화면으로 리다이렉트
-      router.replace('/(tabs)');
+      getPendingGroupInvite().then((code) => {
+        router.replace(code ? '/(tabs)/groups' : '/(tabs)');
+      });
     }
   }, [session, isLoading, segments, router]);
 
@@ -95,6 +98,7 @@ function RootLayoutNav() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
+        <Stack.Screen name="join" options={{ headerShown: false }} />
         <Stack.Screen name="records" options={{ headerShown: false }} />
         <Stack.Screen name="support" options={{ headerShown: false }} />
       </Stack>

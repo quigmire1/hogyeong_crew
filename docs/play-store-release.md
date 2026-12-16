@@ -45,3 +45,12 @@ API 연결만으로 버전이 자동 배포되지는 않는다. 새 버전마다
 - Kakao Android 키 해시(Base64 SHA-1): `VB751gGISicwQDUqZbzHTPmKmHE=`
 
 Kakao Developers 덩산 앱의 기본 네이티브 앱 키에 위 해시를 추가했다. 기존 Firebase 테스트 APK 해시도 유지했다. Play 앱 서명 키가 변경되거나 Google의 다른 배포 인증서가 적용되면 새 인증서의 해시를 다시 등록해야 한다. 지도 표시 문제를 확인할 때는 먼저 Play 설치본의 실제 서명과 Android 로그를 확인한다. 현재 연결된 USB 테스트폰에는 Firebase 테스트 APK가 설치돼 있으므로, Play 설치본 실기기 재확인은 별도로 필요하다.
+
+## 그룹 초대 URL (2026-12-16)
+
+- 초대 링크: `https://quigmire1.github.io/join/?code=XXXXXXXX`.
+- 공개 GitHub Pages 저장소 `quigmire1/quigmire1.github.io`가 안내 페이지와 `/.well-known/assetlinks.json`을 제공한다. Pages에는 초대 코드 목록이나 사용자 데이터가 없다. 가입은 앱의 기존 Supabase RPC에서만 처리한다.
+- Play 앱 서명 SHA-256을 `assetlinks.json`에 등록했다. Play 인증서가 교체되면 이 파일도 갱신한다.
+- 앱은 링크 코드가 유효하면 로그인 전에도 기기에 임시 보관한다. 로그인 뒤 그룹 탭에서 기존 가입 RPC를 실행한다. 링크가 열리지 않는 브라우저를 위해 페이지에는 앱 열기 버튼과 수동 코드가 있다.
+- Android App Links는 Play 버전 1.0.1 / versionCode 2부터 적용된다. 기존 1.0.0에는 인텐트 필터가 없다.
+- Play 내부 테스트판 업데이트는 새 AAB 빌드 및 검증 후 명시적으로 `node scripts/publish-play-internal.mjs --publish-internal`을 실행한다. 이 스크립트는 **현재 versionCode 2 전용**이므로 다음 버전에 재사용하려면 코드와 릴리스 이름을 먼저 수정한다. 테스터 이메일 목록은 Play Console에서 따로 관리한다.

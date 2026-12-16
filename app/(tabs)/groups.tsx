@@ -1,5 +1,5 @@
 import { getSeasonTheme } from '@/constants/season-theme';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   StyleSheet, View, Text, ScrollView, TouchableOpacity,
   FlatList, Modal, TextInput, Alert, ActivityIndicator, Share, Image, ImageBackground,
@@ -8,6 +8,7 @@ import { FontAwesome } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import { useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import * as Crypto from 'expo-crypto';
 import { Colors } from '../../constants/theme';
 import { useColorScheme } from '../../hooks/use-color-scheme';
@@ -16,6 +17,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { geocodeHikeLocation } from '../../utils/geocoding';
 import HikeLocationPicker from '../../components/HikeLocationPicker';
 import { appAvatarUrl, appDisplayName, normalizeAvatarUrl } from '../../utils/appProfile';
+import { clearPendingGroupInvite, getPendingGroupInvite, groupInviteUrl } from '../../utils/groupInvite';
 
 const season = getSeasonTheme();
 
@@ -194,6 +196,7 @@ export default function GroupsScreen() {
   const [editHikeModal, setEditHikeModal] = useState(false);
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [isJoiningGroup, setIsJoiningGroup] = useState(false);
+  const joiningInviteRef = useRef(false);
   const [isCreatingHike, setIsCreatingHike] = useState(false);
   const [isUpdatingHike, setIsUpdatingHike] = useState(false);
   const [attendanceActionHikeId, setAttendanceActionHikeId] = useState<string | null>(null);
@@ -761,15 +764,16 @@ export default function GroupsScreen() {
     }
   };
 
-  const handleJoinGroup = async () => {
-    if (isJoiningGroup) return;
-    if (!inviteCodeInput.trim()) { Alert.alert('알림', '초대 코드를 입력해주세요.'); return; }
+  const joinGroup = async (code: string, fromLink = false) => {
+    if (joiningInviteRef.current) return;
+    if (!code.trim()) { Alert.alert('알림', '초대 코드를 입력해주세요.'); return; }
     if (!user?.id) { Alert.alert('로그인 필요', '그룹에 참여하려면 로그인이 필요합니다.'); return; }
 
+    joiningInviteRef.current = true;
     setIsJoiningGroup(true);
     try {
       const { data, error } = await supabase.rpc('join_group_by_invite_code', {
-        p_invite_code: inviteCodeInput.trim().toUpperCase(),
+        p_invite_code: code.trim().toUpperCase(),
       });
       if (error) throw error;
 
@@ -777,23 +781,43 @@ export default function GroupsScreen() {
       if (!result) { Alert.alert('오류', '그룹 참여 결과를 확인할 수 없습니다.'); return; }
 
       setJoinGroupModal(false); setInviteCodeInput('');
-      fetchGroups();
+      setView('groups');
+      setSelectedGroup(null);
+      await fetchGroups();
       if (result.already_member) {
         Alert.alert('이미 참여 중', `${result.group_name} 그룹에 이미 참여하고 있습니다.`);
         return;
       }
-      Alert.alert('참여 완료 🎉', `${result.group_name} 그룹에 참여했습니다!`);
+      Alert.alert(fromLink ? '그룹에 가입되었습니다' : '참여 완료 🎉', `${result.group_name} 그룹에 참여했습니다!`);
     } catch (e: any) {
       Alert.alert('오류', e.message);
     } finally {
+      if (fromLink) {
+        try { await clearPendingGroupInvite(); }
+        catch (error) { console.warn('[Groups] Invite cleanup failed:', error); }
+      }
+      joiningInviteRef.current = false;
       setIsJoiningGroup(false);
     }
   };
 
+  const handleJoinGroup = () => joinGroup(inviteCodeInput);
+
+  useFocusEffect(useCallback(() => {
+    if (!user?.id) return;
+    let active = true;
+    getPendingGroupInvite().then((code) => {
+      if (active && code) void joinGroup(code, true);
+    }).catch((error) => console.warn('[Groups] Invite load failed:', error));
+    return () => { active = false; };
+  // joinGroup is intentionally read when the screen gains focus; user ID gates the authenticated join.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]));
+
   const handleInviteViaKakao = async (group: Group) => {
     try {
       await Share.share({
-        message: `[덩산] ${group.name} 그룹에 초대합니다! 🏔️\n앱에서 초대 코드를 입력해 참여하세요.\n초대 코드: ${group.invite_code}`,
+        message: `[덩산] ${group.name} 그룹에 초대합니다! 🏔️\n아래 링크를 누르면 앱에서 바로 그룹에 가입할 수 있어요.\n${groupInviteUrl(group.invite_code)}\n\n링크가 열리지 않으면 초대 코드 ${group.invite_code}를 앱에서 입력하세요.`,
         title: '덩산 그룹 초대',
       });
     } catch (e: any) { console.error(e.message); }

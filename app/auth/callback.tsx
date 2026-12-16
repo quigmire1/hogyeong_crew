@@ -13,6 +13,7 @@ import {
   rememberAuthCallbackUrl,
 } from '../../utils/authCallback';
 import { supabase } from '../../utils/supabase';
+import { getPendingGroupInvite } from '../../utils/groupInvite';
 
 // OAuth 인증 후 브라우저 세션 완료 처리
 WebBrowser.maybeCompleteAuthSession();
@@ -85,7 +86,8 @@ export default function AuthCallbackScreen() {
 
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
-          router.replace('/(tabs)');
+          const invite = await getPendingGroupInvite();
+          router.replace(invite ? '/(tabs)/groups' : '/(tabs)');
         } else {
           Alert.alert(
             '로그인 세션 없음',
