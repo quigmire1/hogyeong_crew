@@ -266,6 +266,10 @@ export default function LoginScreen() {
             <View style={[styles.dividerLine, { backgroundColor: isDark ? '#333' : '#E8E8E8' }]} />
           </View>
 
+          <TouchableOpacity onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)} accessibilityRole="link" style={styles.privacyLink}>
+            <Text style={styles.privacyLinkText}>개인정보처리방침 보기</Text>
+          </TouchableOpacity>
+
           {/* 카카오 로그인 버튼 */}
           <TouchableOpacity
             style={[styles.kakaoButton, kakaoLoading && styles.buttonDisabled]}
@@ -288,9 +292,6 @@ export default function LoginScreen() {
           <Text style={[styles.termsText, { color: isDark ? '#555' : '#AAA' }]}>
             로그인 전 개인정보처리방침을 확인해주세요.
           </Text>
-          <TouchableOpacity onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)} accessibilityRole="link">
-            <Text style={[styles.termsText, { color: season.accent, textDecorationLine: 'underline' }]}>개인정보처리방침 보기</Text>
-          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -300,6 +301,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   scroll: {
     flexGrow: 1,
+    paddingBottom: 32,
   },
   headerGradient: {
     paddingTop: 80,
@@ -432,4 +434,6 @@ const styles = StyleSheet.create({
     marginTop: 20,
     lineHeight: 18,
   },
+  privacyLink: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 12, marginBottom: 10 },
+  privacyLinkText: { color: '#1B5E88', textDecorationLine: 'underline', fontSize: 14, fontWeight: '700' },
 });

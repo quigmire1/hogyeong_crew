@@ -53,4 +53,4 @@ Kakao Developers 덩산 앱의 기본 네이티브 앱 키에 위 해시를 추�
 - Play 앱 서명 SHA-256을 `assetlinks.json`에 등록했다. Play 인증서가 교체되면 이 파일도 갱신한다.
 - 앱은 링크 코드가 유효하면 로그인 전에도 기기에 임시 보관한다. 로그인 뒤 그룹 탭에서 기존 가입 RPC를 실행한다. 링크가 열리지 않는 브라우저를 위해 페이지에는 앱 열기 버튼과 수동 코드가 있다.
 - Android App Links는 Play 버전 1.0.1 / versionCode 2부터 적용된다. 기존 1.0.0에는 인텐트 필터가 없다.
-- Play 내부 테스트판 업데이트는 새 AAB 빌드 및 검증 후 명시적으로 `node scripts/publish-play-internal.mjs --publish-internal`을 실행한다. 이 스크립트는 **현재 versionCode 3 전용**이므로 다음 버전에 재사용하려면 코드와 릴리스 이름을 먼저 수정한다. 테스터 이메일 목록은 Play Console에서 따로 관리한다.
+- Play 내부 테스트판 업데이트는 새 AAB 빌드 및 검증 후 명시적으로 `node scripts/publish-play-internal.mjs --publish-internal`을 실행한다. 이 스크립트는 **현재 versionCode 4 전용**이므로 다음 버전에 재사용하려면 코드와 릴리스 이름을 먼저 수정한다. 테스터 이메일 목록은 Play Console에서 따로 관리한다.
