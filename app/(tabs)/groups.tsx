@@ -203,6 +203,11 @@ export default function GroupsScreen() {
   const [deletingHikeId, setDeletingHikeId] = useState<string | null>(null);
   const [editingHike, setEditingHike] = useState<GroupHike | null>(null);
   const [participantModalVisible, setParticipantModalVisible] = useState(false);
+  const [transferModalVisible, setTransferModalVisible] = useState(false);
+  const [transferMembers, setTransferMembers] = useState<HikeParticipant[]>([]);
+  const [selectedNewOwnerId, setSelectedNewOwnerId] = useState<string | null>(null);
+  const [transferLoading, setTransferLoading] = useState(false);
+  const [isTransferringOwner, setIsTransferringOwner] = useState(false);
   const [participantModalHeading, setParticipantModalHeading] = useState('');
   const [participantModalTitle, setParticipantModalTitle] = useState('');
   const [participantMembers, setParticipantMembers] = useState<HikeParticipant[]>([]);
@@ -562,6 +567,58 @@ export default function GroupsScreen() {
           ?? (isMe ? currentUserAvatarUrl : null),
       };
     });
+  };
+
+  const openTransferModal = async (group: Group) => {
+    if (!user?.id || group.creator_id !== user.id) return;
+    setSelectedNewOwnerId(null);
+    setTransferMembers([]);
+    setTransferModalVisible(true);
+    setTransferLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('group_members').select('user_id').eq('group_id', group.id);
+      if (error) throw error;
+      const members = await resolveMembersFromUserIds((data ?? []).map((row) => row.user_id));
+      setTransferMembers(members.filter((member) => member.user_id !== user.id));
+    } catch (error: any) {
+      setTransferModalVisible(false);
+      Alert.alert('오류', error.message ?? '그룹 멤버를 불러오지 못했습니다.');
+    } finally {
+      setTransferLoading(false);
+    }
+  };
+
+  const confirmTransfer = (group: Group) => {
+    const recipient = transferMembers.find((member) => member.user_id === selectedNewOwnerId);
+    if (!recipient || isTransferringOwner) return;
+    Alert.alert(
+      '그룹 소유권 넘기기',
+      `${recipient.display_name}님에게 ${group.name} 그룹의 소유권을 넘길까요? 그룹과 공동 기록은 그대로 유지되며, 넘긴 뒤에는 소유자만 할 수 있는 관리 작업을 할 수 없습니다.`,
+      [
+        { text: '취소', style: 'cancel' },
+        { text: '소유권 넘기기', onPress: async () => {
+          setIsTransferringOwner(true);
+          try {
+            const { error } = await supabase.rpc('transfer_group_ownership', {
+              p_group_id: group.id,
+              p_new_owner_id: recipient.user_id,
+            });
+            if (error) throw error;
+            setSelectedGroup((current) => current?.id === group.id
+              ? { ...current, creator_id: recipient.user_id } : current);
+            setGroups((current) => current.map((item) => item.id === group.id
+              ? { ...item, creator_id: recipient.user_id } : item));
+            setTransferModalVisible(false);
+            Alert.alert('소유권 이전 완료', `${recipient.display_name}님이 새 그룹 소유자가 되었습니다. 계정 삭제를 원한다면 별도로 삭제 요청을 보내주세요.`);
+          } catch (error: any) {
+            Alert.alert('소유권 이전 실패', error.message ?? '잠시 후 다시 시도해 주세요.');
+          } finally {
+            setIsTransferringOwner(false);
+          }
+        } },
+      ],
+    );
   };
 
   const handleOpenParticipants = async (hike: GroupHike) => {
@@ -1280,6 +1337,12 @@ export default function GroupsScreen() {
             <FontAwesome name="plus" size={13} color={season.accent} />
             <Text style={styles.addBtnText}>덩산 등록</Text>
           </TouchableOpacity>
+          {selectedGroup.creator_id === user?.id && (
+            <TouchableOpacity style={[styles.addBtn, { marginTop: 8, alignSelf: 'flex-start' }]} onPress={() => void openTransferModal(selectedGroup)}>
+              <FontAwesome name="exchange" size={13} color={season.accent} />
+              <Text style={styles.addBtnText}>그룹 소유권 넘기기</Text>
+            </TouchableOpacity>
+          )}
         </ImageBackground>
 
         {loading ? (
@@ -1394,6 +1457,49 @@ export default function GroupsScreen() {
           applyLabel="산으로 선택"
           markerTitle="산 위치"
         />
+
+        {/* 참석자 목록 모달 */}
+        <Modal visible={transferModalVisible} animationType="fade" transparent>
+          <View style={styles.overlay}>
+            <View style={[styles.participantModalBox, { backgroundColor: isDark ? '#1A1A1A' : '#FFF' }]}>
+              <View style={styles.modalHead}>
+                <Text style={[styles.modalTitle, { color: theme.text }]}>새 그룹 소유자 선택</Text>
+                <TouchableOpacity onPress={() => setTransferModalVisible(false)} disabled={isTransferringOwner}>
+                  <FontAwesome name="times" size={22} color={theme.text} />
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.hint}>그룹에 이미 참여 중인 멤버에게만 넘길 수 있습니다. 넘겨도 그룹과 공동 기록은 유지됩니다.</Text>
+              {transferLoading ? (
+                <ActivityIndicator size="small" color={theme.tint} style={{ marginVertical: 24 }} />
+              ) : transferMembers.length === 0 ? (
+                <Text style={styles.hint}>넘길 멤버가 없습니다. 먼저 다른 멤버를 초대해 주세요.</Text>
+              ) : (
+                <ScrollView style={styles.participantList} contentContainerStyle={styles.participantListContent}>
+                  {transferMembers.map((member) => (
+                    <TouchableOpacity
+                      key={member.user_id}
+                      style={[styles.participantItem, selectedNewOwnerId === member.user_id && { backgroundColor: season.pale, borderRadius: 12 }]}
+                      onPress={() => setSelectedNewOwnerId(member.user_id)}
+                      disabled={isTransferringOwner}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: selectedNewOwnerId === member.user_id }}
+                    >
+                      <FontAwesome name={selectedNewOwnerId === member.user_id ? 'check-circle' : 'circle-o'} size={20} color={season.accent} />
+                      <Text style={[styles.participantName, { color: theme.text }]} numberOfLines={1}>{member.display_name}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
+              <TouchableOpacity
+                style={[styles.submitBtn, { backgroundColor: theme.tint }, (!selectedNewOwnerId || isTransferringOwner) && styles.submitBtnDisabled]}
+                onPress={() => confirmTransfer(selectedGroup)}
+                disabled={!selectedNewOwnerId || isTransferringOwner}
+              >
+                {isTransferringOwner ? <ActivityIndicator size="small" color="#FFF" /> : <Text style={styles.submitBtnText}>선택한 멤버에게 넘기기</Text>}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
 
         {/* 참석자 목록 모달 */}
         <Modal visible={participantModalVisible} animationType="fade" transparent>

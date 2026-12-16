@@ -4,6 +4,7 @@
 
 1. Supabase Dashboard에서 요청자의 Auth user ID를 찾는다. 이메일만 받았다면 계정 소유 확인을 먼저 한다. 비밀번호나 인증코드를 요구하지 않는다.
 2. 삭제 대상 범위와 그룹 공동 산행 기록의 처리 방법을 사용자에게 확인한다. 함께 참여한 다른 사람의 기록까지 무조건 삭제하지 않는다.
+   그룹을 만든 사용자는 삭제 전에 앱의 `그룹 → 해당 그룹 → 그룹 소유권 넘기기`에서 다른 **기존 멤버**를 지정할 수 있다. 소유권 이전은 그룹을 보존하지만 사용자의 그룹 멤버십과 본인이 만든 `group_hikes`의 `creator_id`를 자동으로 정리하지 않는다. 삭제 요청 자체는 이전 여부와 상관없이 접수한다.
 3. 삭제 전에 DB의 `auth.users` 참조 외래키와 삭제 동작을 확인한다. 2026-12-16 운영 Supabase 프로젝트에서 **읽기 전용으로 확인한 결과**, `group_hike_attendance.user_id`, `group_hikes.creator_id`, `group_members.user_id`, `groups.creator_id`, `hike_sessions.user_id`는 `ON DELETE CASCADE`가 **없다**. 따라서 이 행이 남은 계정을 Auth에서 바로 삭제하면 FK 제약으로 실패할 수 있다. 반면 `profiles`, `app_profiles`, `app_push_tokens`, `support_requests`는 Auth 사용자 삭제 시 cascade다. 스키마 변경 가능성이 있으므로 처리 시점에 아래 쿼리를 다시 실행한다.
 
 ```sql
