@@ -39,7 +39,7 @@
 
 ## 계정 삭제 검증의 남은 증거
 
-앱 버튼은 `support_requests`에 삭제 *요청*을 남기며 자동 삭제가 아니다. 현재 저장소의 `docs/account-deletion-operator-runbook.md`는 삭제 순서 초안이고 **운영 DB의 실제 FK·Storage 경로·공동 기록 영향은 확인되지 않았다.** Supabase Dashboard 인증 세션이 없어 라이브 스키마를 조회할 수 없었다. 운영자 또는 권한 있는 담당자가 읽기 전용으로 아래 쿼리를 실행해 결과를 검토해야 한다. 실제 사용자 계정을 시험 삭제하지 않는다.
+앱 버튼은 `support_requests`에 삭제 *요청*을 남기며 자동 삭제가 아니다. 2026-12-16 운영 Supabase Dashboard에서 읽기 전용으로 FK와 Storage를 확인했다. `groups.creator_id`, `group_hikes.creator_id`, `group_members.user_id`, `group_hike_attendance.user_id`, `hike_sessions.user_id`에는 Auth 삭제 cascade가 없고, `sessions`·`locations`·`photos`의 `user_id`에는 Auth FK 자체가 없다. 따라서 Auth 사용자만 삭제하면 실패하거나 데이터가 남을 수 있다. `avatars`와 `photos` Storage 버킷은 모두 공개 버킷이고, 객체는 각각 4개·5개이며 모두 UUID 경로 접두어였다. 실제 계정의 삭제 순서와 공동 기록 처리는 아직 시험·승인되지 않았다. 아래 쿼리를 처리 시점에 다시 실행하고, 실제 사용자 계정을 시험 삭제하지 않는다.
 
 ```sql
 SELECT conrelid::regclass AS table_name, conname,
@@ -62,7 +62,7 @@ ORDER BY bucket_id, object_count DESC
 LIMIT 30;
 ```
 
-마지막 쿼리는 사용자 ID가 노출될 수 있으므로 결과를 공개 문서·채팅에 붙이지 않는다. 결과 확인 후 별도 테스트 계정으로 삭제 절차와 잔존 데이터 점검을 수행한다. 처리자 법적 명칭, 데이터 보존 및 공동 기록 처리 원칙은 운영자가 결정해야 한다.
+마지막 쿼리는 사용자 ID가 노출될 수 있으므로 결과를 공개 문서·채팅에 붙이지 않는다. 별도 테스트 계정으로 삭제 절차와 잔존 데이터 점검을 수행해야 한다. 처리자 법적 명칭, 데이터 보존 및 공동 기록 처리 원칙은 운영자가 결정해야 한다. Supabase 프로젝트의 Primary Database 지역은 대시보드에서 `Northeast Asia (Seoul) / ap-northeast-2`로 확인했다. 다른 서비스의 저장·처리 지역까지 이로부터 추정하지 않는다.
 
 ## 출시 경로
 
