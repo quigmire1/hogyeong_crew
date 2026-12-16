@@ -68,7 +68,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "덩산",
   slug: "hogyeong_crew",
-  version: "1.0.1",
+  version: "1.0.2",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "hogyeongcrew",
@@ -90,7 +90,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.quigmire1.hogyeongcrew",
-    versionCode: 2,
+    versionCode: 3,
     intentFilters: [
       {
         action: "VIEW",

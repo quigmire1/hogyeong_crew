@@ -9,7 +9,7 @@ if (process.argv[2] !== '--publish-internal') {
   process.exit(2);
 }
 const packageName = 'com.quigmire1.hogyeongcrew';
-const expectedCode = 2;
+const expectedCode = 3;
 const keyPath = process.env.PLAY_API_KEY_FILE ?? join(homedir(), '.config/hogyeong-crew/play-api-service-account.json');
 const key = JSON.parse(await readFile(keyPath, 'utf8'));
 if (key.type !== 'service_account' || key.client_email !== 'hogyeong-play-internal@deongsan-ec7fc.iam.gserviceaccount.com') {
@@ -52,8 +52,8 @@ try {
   await request(`${base}/${edit.id}/tracks/internal`, {
     method: 'PUT', headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ track: 'internal', releases: [{
-      name: '1.0.1 내부 테스트', status: 'completed', versionCodes: [String(expectedCode)],
-      releaseNotes: [{ language: 'ko-KR', text: '그룹 초대 링크를 통해 앱에서 바로 가입할 수 있습니다.' }],
+      name: '1.0.2 내부 테스트', status: 'completed', versionCodes: [String(expectedCode)],
+      releaseNotes: [{ language: 'ko-KR', text: '개인정보처리방침과 계정 삭제 요청 안내를 추가하고 산행 위치 권한 고지를 개선했습니다.' }],
     }] }),
   });
   await request(`${base}/${edit.id}:commit`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: '{}' });
