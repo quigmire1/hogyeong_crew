@@ -23,6 +23,7 @@ import {
   rememberAuthCallbackUrl
 } from '../../utils/authCallback';
 import { supabase } from '../../utils/supabase';
+import { PRIVACY_POLICY_URL } from '../../utils/legalLinks';
 
 const season = getSeasonTheme();
 
@@ -285,8 +286,11 @@ export default function LoginScreen() {
           </TouchableOpacity>
 
           <Text style={[styles.termsText, { color: isDark ? '#555' : '#AAA' }]}>
-            로그인 시 서비스 이용약관 및 개인정보 처리방침에 동의합니다.
+            로그인 전 개인정보처리방침을 확인해주세요.
           </Text>
+          <TouchableOpacity onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)} accessibilityRole="link">
+            <Text style={[styles.termsText, { color: season.accent, textDecorationLine: 'underline' }]}>개인정보처리방침 보기</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

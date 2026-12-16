@@ -5,7 +5,7 @@ import { useSupportUnread } from '@/contexts/SupportUnreadContext';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ImageBackground, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ImageBackground, Linking, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { appAvatarUrl, appDisplayName, normalizeAvatarUrl } from '../../utils/appProfile';
 import { getAllSessions, getLocationsBySession, LocationRecord } from '../../utils/database';
@@ -13,6 +13,7 @@ import { calculateElevationGain } from '../../utils/elevation';
 import { readLocalFileAsArrayBuffer } from '../../utils/storage';
 import { supabase, SUPABASE_STORAGE_BUCKETS } from '../../utils/supabase';
 import { getWeatherFairyResult, WeatherFairyResult } from '../../utils/weatherFairy';
+import { ACCOUNT_DELETION_URL, PRIVACY_POLICY_URL } from '../../utils/legalLinks';
 
 const season = getSeasonTheme();
 
@@ -78,6 +79,7 @@ export default function ProfileScreen() {
   const [profileStatsLoading, setProfileStatsLoading] = useState(true);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isRequestingDeletion, setIsRequestingDeletion] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [newDisplayName, setNewDisplayName] = useState('');
   const [isSavingName, setIsSavingName] = useState(false);
@@ -167,6 +169,34 @@ export default function ProfileScreen() {
         },
       },
     ]);
+  };
+
+  const handleRequestAccountDeletion = () => {
+    if (!user || isRequestingDeletion) return;
+    Alert.alert(
+      '계정 삭제 요청',
+      '계정과 서버에 보관된 프로필·산행 경로·사진의 삭제를 운영자에게 요청합니다. 요청 즉시 삭제되는 것은 아니며, 운영자 확인 후 처리됩니다. 계속하시겠어요?',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '삭제 요청', style: 'destructive', onPress: async () => {
+            setIsRequestingDeletion(true);
+            try {
+              const { error } = await supabase.from('support_requests').insert({
+                user_id: user.id,
+                message: '[계정 삭제 요청] 계정과 서버 저장 개인정보 삭제를 요청합니다.',
+              });
+              if (error) throw error;
+              Alert.alert('요청 접수', '운영자에게 계정 삭제 요청을 보냈습니다. 내 정보의 문의 내역에서 확인할 수 있습니다.');
+            } catch (error) {
+              Alert.alert('요청 실패', error instanceof Error ? error.message : '요청을 저장하지 못했습니다.');
+            } finally {
+              setIsRequestingDeletion(false);
+            }
+          },
+        },
+      ],
+    );
   };
 
   // 프로필 사진 변경
@@ -324,6 +354,19 @@ export default function ProfileScreen() {
             </View>
           )}
           <FontAwesome name="chevron-right" size={14} color="#87939B" />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.legalEntry} onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)} activeOpacity={0.85} accessibilityRole="link">
+          <Text style={styles.legalEntryText}>개인정보처리방침</Text>
+          <FontAwesome name="external-link" size={14} color="#A0A0A0" />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.legalEntry} onPress={handleRequestAccountDeletion} disabled={isRequestingDeletion} activeOpacity={0.85}>
+          <Text style={styles.deletionEntryText}>{isRequestingDeletion ? '계정 삭제 요청 중…' : '계정 삭제 요청'}</Text>
+          <FontAwesome name="chevron-right" size={14} color="#A0A0A0" />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.legalEntry} onPress={() => void Linking.openURL(ACCOUNT_DELETION_URL)} activeOpacity={0.85} accessibilityRole="link">
+          <Text style={styles.legalEntryText}>앱 밖에서 계정 삭제 요청하는 방법</Text>
+          <FontAwesome name="external-link" size={14} color="#A0A0A0" />
         </TouchableOpacity>
 
         {/* 날씨요정 지수 카드 */}
@@ -508,6 +551,9 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  legalEntry: { marginHorizontal: 20, marginTop: 12, padding: 16, borderRadius: 16, backgroundColor: '#FFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  deletionEntryText: { fontSize: 14, fontWeight: '700', color: '#B42318' },
+  legalEntryText: { fontSize: 14, fontWeight: '700', color: '#344054' },
   supportEntry: { marginHorizontal: 20, marginTop: 20, padding: 18, borderRadius: 18, backgroundColor: '#FFF', flexDirection: 'row', alignItems: 'center', gap: 12 },
   supportEntryTitle: { fontSize: 16, fontWeight: '800', color: '#1F2937' },
   supportEntrySub: { fontSize: 12, color: '#667085', marginTop: 4 },

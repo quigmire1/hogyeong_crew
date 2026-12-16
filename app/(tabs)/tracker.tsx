@@ -190,20 +190,40 @@ export default function TrackerScreen() {
     }
   };
 
-  const requestTrackingPermissions = useCallback(async () => {
+  const requestForegroundLocation = useCallback(async () => {
     const { status: fgStatus } = await Location.requestForegroundPermissionsAsync();
     if (fgStatus !== 'granted') {
       throw new Error('위치 정보 접근 권한이 거부되었습니다.');
     }
+  }, []);
+
+  const requestTrackingPermissions = useCallback(async () => {
+    await requestForegroundLocation();
+
+    const existingBackground = await Location.getBackgroundPermissionsAsync();
+    if (existingBackground.status === 'granted') return;
+
+    const acknowledged = await new Promise<boolean>((resolve) => {
+      Alert.alert(
+        '백그라운드 위치정보 안내',
+        '덩산을 시작하면 앱을 사용하지 않는 동안에도 이동 경로 기록을 위해 위치정보를 수집합니다. 기록은 기기에 저장되고 동기화 시 서버에 백업됩니다. 덩산을 종료하면 기록을 멈춥니다.',
+        [
+          { text: '취소', style: 'cancel', onPress: () => resolve(false) },
+          { text: '계속', onPress: () => resolve(true) },
+        ],
+        { cancelable: false },
+      );
+    });
+    if (!acknowledged) throw new Error('백그라운드 위치 권한을 허용해야 덩산 경로를 기록할 수 있습니다.');
 
     const { status: bgStatus } = await Location.requestBackgroundPermissionsAsync();
     if (bgStatus !== 'granted') {
       throw new Error('백그라운드 위치 권한이 필요합니다. 덩산 경로를 기록하려면 "항상 허용" 권한을 허용해주세요.');
     }
-  }, []);
+  }, [requestForegroundLocation]);
 
   const prepareTrackingLocation = useCallback(async () => {
-    await requestTrackingPermissions();
+    await requestForegroundLocation();
 
     const currentLocation = await Location.getCurrentPositionAsync({
       accuracy: Location.Accuracy.High,
@@ -214,7 +234,7 @@ export default function TrackerScreen() {
     setPhotos([]);
     setElevationGain(0);
     setErrorMsg('덩산 시작 준비가 완료되었습니다.');
-  }, [requestTrackingPermissions]);
+  }, [requestForegroundLocation]);
 
   useEffect(() => {
     let isMounted = true;
