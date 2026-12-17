@@ -94,8 +94,10 @@ export default function ProfileScreen() {
   }, [user]);
 
   const displayName = appDisplayName(user, appProfile);
-  const avatarUrl = normalizeAvatarUrl(appAvatarUrl(user, appProfile)
-    ?? `https://i.pravatar.cc/150?u=${user?.id}`);
+  const profileAvatarUrl = appAvatarUrl(user, appProfile);
+  const avatarSource = profileAvatarUrl
+    ? { uri: normalizeAvatarUrl(profileAvatarUrl) }
+    : require('../../assets/images/icon.png');
 
   const provider = user?.app_metadata?.provider ?? 'email';
   const levelLabel = getLevelLabel(profileStats);
@@ -275,7 +277,7 @@ export default function ProfileScreen() {
         <View style={styles.profileSection}>
           {/* 사진을 가리지 않는 작은 편집 버튼 */}
           <TouchableOpacity style={styles.avatarContainer} onPress={handlePickAvatar} disabled={isUploadingAvatar} accessibilityLabel="프로필 사진 변경">
-            <Image source={{ uri: avatarUrl }} style={styles.avatar} resizeMode="cover" />
+            <Image source={avatarSource} style={styles.avatar} resizeMode="cover" />
             <View style={styles.avatarCameraBadge}>
               {isUploadingAvatar
                 ? <ActivityIndicator size="small" color={season.ink} />
@@ -502,7 +504,7 @@ export default function ProfileScreen() {
             <Text style={styles.modalTitle}>프로필 수정 ✏️</Text>
 
             <View style={styles.modalAvatarRow}>
-              <Image source={{ uri: avatarUrl }} style={styles.modalAvatar} />
+              <Image source={avatarSource} style={styles.modalAvatar} />
               <TouchableOpacity
                 style={[styles.modalAvatarEdit, isUploadingAvatar && styles.actionButtonDisabled]}
                 onPress={handlePickAvatar}
