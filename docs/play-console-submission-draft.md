@@ -26,7 +26,7 @@
 3. **Ads:** 앱 의존성·소스에 광고 SDK가 확인되지 않아 콘솔에 `No`를 저장했다. 이후 광고를 넣으면 신고를 갱신한다.
 4. **Content rating:** 운영자 승인으로 IARC 약관에 동의하고 사용자 생성 콘텐츠·초대 멤버 교류·온라인 콘텐츠를 신고했다. 지역별 결과는 ESRB Everyone/한국 3+다. 이는 대상 연령 설정과 다르며 아직 심사 제출 전이다.
 5. **Target audience:** 운영자 결정에 따라 13–15세, 16–17세, 18세 이상을 선택하고 13세 미만은 제외했다. 이 설정만으로 앱 내에서 미성년 가입이 기술적으로 차단되지는 않는다.
-6. **Data safety:** 이메일·이름·인증 식별값, 정확한/대략적 위치와 경로, 사진, 그룹/산행 활동, 문의 내용, 푸시 토큰의 수집·전송·공유 여부를 SDK/서버 기준으로 확인한다. Supabase Storage의 사진·프로필 이미지는 공개 URL이 사용된다. 암호화, 삭제 요청, 선택/필수, 보존·공유 범위를 확인하기 전 답안을 제출하지 않는다.
+6. **Data safety:** 콘솔 2단계에서 수집 Yes, 전송 암호화 Yes, 가입 방식 이메일/비밀번호·OAuth, 앱 밖 계정 삭제 URL을 초안 저장했다. 데이터 유형·사용 목적·공유 범위는 아직 제출 전이다. 이메일·이름·인증 식별값, 정확한/대략적 위치와 경로, 사진, 그룹/산행 활동, 문의 내용, 푸시 토큰의 수집·전송·공유 여부를 SDK/서버 기준으로 확인한다. Supabase Storage의 사진·프로필 이미지는 공개 URL이 사용된다. 암호화, 삭제 요청, 선택/필수, 보존·공유 범위를 확인하기 전 답안을 제출하지 않는다.
 7. **Government apps:** 정부 기관 제작 앱이 아니므로 콘솔에 `No`를 저장했다.
 8. **Financial features:** 금융 기능이 없으므로 콘솔에 `My app doesn't provide any financial features`를 저장했다.
 9. **Health:** 산행 경로·활동 기록에 맞춰 `Activity and fitness`를 저장했다.
@@ -39,7 +39,7 @@
 
 ## 계정 삭제 검증의 남은 증거
 
-앱 버튼은 `support_requests`에 삭제 *요청*을 남기며 자동 삭제가 아니다. 2026-12-16 운영 Supabase Dashboard에서 읽기 전용으로 FK와 Storage를 확인했다. `groups.creator_id`, `group_hikes.creator_id`, `group_members.user_id`, `group_hike_attendance.user_id`, `hike_sessions.user_id`에는 Auth 삭제 cascade가 없고, `sessions`·`locations`·`photos`의 `user_id`에는 Auth FK 자체가 없다. 따라서 Auth 사용자만 삭제하면 실패하거나 데이터가 남을 수 있다. `avatars`와 `photos` Storage 버킷은 모두 공개 버킷이고, 객체는 각각 4개·5개이며 모두 UUID 경로 접두어였다. 실제 계정의 삭제 순서와 공동 기록 처리는 아직 시험·승인되지 않았다. 아래 쿼리를 처리 시점에 다시 실행하고, 실제 사용자 계정을 시험 삭제하지 않는다.
+앱 버튼은 `support_requests`에 삭제 *요청*을 남기며 자동 삭제가 아니다. 2026-12-16 운영 Supabase Dashboard에서 읽기 전용으로 FK와 Storage를 확인했다. `groups.creator_id`, `group_hikes.creator_id`, `group_members.user_id`, `group_hike_attendance.user_id`, `hike_sessions.user_id`에는 Auth 삭제 cascade가 없고, `sessions`·`locations`·`photos`의 `user_id`에는 Auth FK 자체가 없다. 따라서 Auth 사용자만 삭제하면 실패하거나 데이터가 남을 수 있다. `avatars`와 `photos` Storage 버킷은 모두 공개 버킷이고, 객체는 각각 4개·5개이며 모두 UUID 경로 접두어였다. 실제 계정의 삭제 순서와 공동 기록 처리는 아직 시험·승인되지 않았다. 일반 문의·삭제 요청 처리 기록은 사용자 결정에 따라 완료 후 1년 보관한다. 2026-12-17 운영 DB에 `support_requests.user_id ON DELETE SET NULL`, `completed_at`, 매시간 기한 경과 기록을 삭제하는 pg_cron 작업을 적용·재조회했다. 다만 운영자가 완료 시각을 직접 표시해야 하고, 웹에서 보낸 이메일 요청은 별도 메일함 정리가 필요하다. 아래 쿼리를 처리 시점에 다시 실행하고, 실제 사용자 계정을 시험 삭제하지 않는다.
 
 ```sql
 SELECT conrelid::regclass AS table_name, conname,
