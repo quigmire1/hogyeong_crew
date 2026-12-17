@@ -21,6 +21,14 @@ ORDER BY 1, 2;
 7. Supabase Authentication → Users에서 대상 계정을 삭제한다. Storage 객체와 남은 식별 가능 DB 레코드가 없는지 재조회하고, 처리 완료를 요청자에게 회신한다. 법령상 별도 보관 데이터가 있으면 근거·기간을 알린다.
 8. 삭제 완료를 확인한 뒤 미리 기록한 삭제 요청 ID의 `completed_at`을 **실제 완료 시각**으로 설정하고 `operator_read_at`도 확인한다. 일반 문의는 답변 등 처리가 끝났을 때 같은 방식으로 표시한다. `completed_at`이 비어 있으면 1년 뒤 자동 삭제 대상이 되지 않는다.
 
+완료 표시 예시(요청 ID와 실제 완료 여부를 먼저 대조):
+
+```sql
+UPDATE public.support_requests
+SET completed_at = now(), operator_read_at = COALESCE(operator_read_at, now())
+WHERE id = '<request-uuid>' AND completed_at IS NULL;
+```
+
 ## 문의·삭제 요청 처리 기록의 1년 보관
 
 운영자 결정: 일반 문의와 계정 삭제 요청의 접수 내용·답변은 **처리 완료 후 1년** 보관한다. 운영 DB의 `support_requests.completed_at`은 운영자가 실제 완료 시점에 설정하며, 삭제된 계정의 `user_id`는 NULL로 전환된다. `deongsan-support-retention` pg_cron 작업은 매시간 17분에 `completed_at <= now() - interval '1 year'`인 행을 삭제한다. 2026-12-17 운영 DB에서 FK `ON DELETE SET NULL`과 cron 작업 `active=true`를 확인했다. 처리 완료로 표시하지 않은 기록은 자동 만료되지 않으므로 운영자가 누락을 점검해야 한다. 웹/이메일로 접수한 요청은 DB가 아니라 메일함에 남으므로, 메일도 같은 기준으로 별도 정리해야 한다. 계정·사진·경로 삭제 자체는 여전히 수동이며 실사용자 삭제 실험은 아직 하지 않았다.
