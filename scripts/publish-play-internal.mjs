@@ -9,7 +9,7 @@ if (process.argv[2] !== '--publish-internal') {
   process.exit(2);
 }
 const packageName = 'com.quigmire1.hogyeongcrew';
-const expectedCode = 5;
+const expectedCode = 6;
 const keyPath = process.env.PLAY_API_KEY_FILE ?? join(homedir(), '.config/hogyeong-crew/play-api-service-account.json');
 const key = JSON.parse(await readFile(keyPath, 'utf8'));
 if (key.type !== 'service_account' || key.client_email !== 'hogyeong-play-internal@deongsan-ec7fc.iam.gserviceaccount.com') {
@@ -52,8 +52,8 @@ try {
   await request(`${base}/${edit.id}/tracks/internal`, {
     method: 'PUT', headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ track: 'internal', releases: [{
-      name: '1.0.4 내부 테스트', status: 'completed', versionCodes: [String(expectedCode)],
-      releaseNotes: [{ language: 'ko-KR', text: '그룹 소유자가 다른 멤버에게 소유권을 넘길 수 있습니다.' }],
+      name: '1.0.5 내부 테스트', status: 'completed', versionCodes: [String(expectedCode)],
+      releaseNotes: [{ language: 'ko-KR', text: '계정별로 기기 내 산행 기록을 분리해 다른 계정의 기록이 보이지 않도록 수정했습니다.' }],
     }] }),
   });
   await request(`${base}/${edit.id}:commit`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: '{}' });

@@ -4,7 +4,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import 'react-native-reanimated';
-import { Text } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { isSupabaseConfigured } from '@/utils/supabase';
 import { rememberAuthCallbackUrl } from '@/utils/authCallback';
 
@@ -28,15 +28,20 @@ function RootLayoutNav() {
   const { session, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
-  const [dbReady, setDbReady] = useState(false);
+  const [dbReadyForUser, setDbReadyForUser] = useState<string | null>(null);
   const restoredUserIdRef = useRef<string | null>(null);
+  const userId = session?.user?.id ?? null;
+  const dbReady = Boolean(userId && dbReadyForUser === userId);
 
   useEffect(() => {
-    // DB 초기화
-    initDB()
-      .then(() => setDbReady(true))
+    if (!userId) {
+      setDbReadyForUser(null);
+      return;
+    }
+    initDB(userId)
+      .then(() => setDbReadyForUser(userId))
       .catch(console.error);
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     Linking.getInitialURL()
@@ -55,7 +60,6 @@ function RootLayoutNav() {
   }, []);
 
   useEffect(() => {
-    const userId = session?.user?.id ?? null;
     if (!dbReady || !userId || restoredUserIdRef.current === userId) {
       return;
     }
@@ -64,7 +68,7 @@ function RootLayoutNav() {
     restoreCloudBackupToLocal().catch((error) => {
       console.error('[RootLayout] Failed to restore cloud backup:', error);
     });
-  }, [dbReady, session?.user?.id]);
+  }, [dbReady, userId]);
 
   useEffect(() => {
     const userId = session?.user?.id;
@@ -91,6 +95,10 @@ function RootLayoutNav() {
       });
     }
   }, [session, isLoading, segments, router]);
+
+  if (session && !dbReady) {
+    return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator /></View>;
+  }
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>

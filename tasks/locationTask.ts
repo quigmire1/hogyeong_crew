@@ -1,22 +1,31 @@
 import * as TaskManager from 'expo-task-manager';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { insertLocation } from '../utils/database';
+import { initDB, insertLocation } from '../utils/database';
+import { supabase } from '../utils/supabase';
 
 export const LOCATION_TASK_NAME = 'BACKGROUND_LOCATION_TASK';
 const ACTIVE_LOCATION_SESSION_ID_KEY = 'hogyeong_crew.active_location_session_id';
+const ACTIVE_LOCATION_USER_ID_KEY = 'hogyeong_crew.active_location_user_id';
 
-export const setCurrentSessionId = async (id: string) => {
+export const setCurrentSessionId = async (id: string, userId?: string) => {
   if (!id) {
-    await AsyncStorage.removeItem(ACTIVE_LOCATION_SESSION_ID_KEY);
+    await AsyncStorage.multiRemove([ACTIVE_LOCATION_SESSION_ID_KEY, ACTIVE_LOCATION_USER_ID_KEY]);
     return;
   }
-
-  await AsyncStorage.setItem(ACTIVE_LOCATION_SESSION_ID_KEY, id);
+  if (!userId) throw new Error('Tracking requires a signed-in user');
+  await AsyncStorage.multiSet([
+    [ACTIVE_LOCATION_SESSION_ID_KEY, id],
+    [ACTIVE_LOCATION_USER_ID_KEY, userId],
+  ]);
 };
 
 export const getCurrentSessionId = async () => (
   await AsyncStorage.getItem(ACTIVE_LOCATION_SESSION_ID_KEY)
+) || '';
+
+export const getCurrentSessionOwnerId = async () => (
+  await AsyncStorage.getItem(ACTIVE_LOCATION_USER_ID_KEY)
 ) || '';
 
 export const startLocationTask = async (
@@ -59,10 +68,14 @@ if (!TaskManager.isTaskDefined(LOCATION_TASK_NAME)) {
       const { locations } = data as { locations: Location.LocationObject[] };
       if (locations && locations.length > 0) {
         const sessionId = await getCurrentSessionId();
-        if (!sessionId) {
-          console.warn(`[LocationTask] Active session id is missing. Skipping ${locations.length} background location(s).`);
+        const ownerId = await getCurrentSessionOwnerId();
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!sessionId || !ownerId || session?.user?.id !== ownerId) {
+          console.warn('[LocationTask] Active session does not belong to the signed-in user; skipping locations.');
           return;
         }
+
+        await initDB(ownerId);
 
         for (const location of locations) {
           try {

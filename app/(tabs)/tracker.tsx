@@ -7,7 +7,7 @@ import { FontAwesome } from '@expo/vector-icons';
 import MapView, { Coordinate } from '../../components/map/MapView';
 import { Colors } from '../../constants/theme';
 import { useColorScheme } from '../../hooks/use-color-scheme';
-import { getCurrentSessionId, isLocationTaskRunning, setCurrentSessionId, startLocationTask, stopLocationTask } from '../../tasks/locationTask';
+import { getCurrentSessionId, getCurrentSessionOwnerId, isLocationTaskRunning, setCurrentSessionId, startLocationTask, stopLocationTask } from '../../tasks/locationTask';
 import { insertLocation, insertPhoto, PhotoRecord, createSession, endSession, getLocationsBySession, getPhotosBySession, getAllSessions } from '../../utils/database';
 import { calculateElevationGain } from '../../utils/elevation';
 import { getPendingSyncCounts, PendingSyncCounts, syncHikeBackupToCloud } from '../../utils/sync';
@@ -242,7 +242,13 @@ export default function TrackerScreen() {
     const restoreTrackingState = async () => {
       try {
         const activeSessionId = await getCurrentSessionId();
+        const activeSessionOwnerId = await getCurrentSessionOwnerId();
         if (!isMounted) return;
+
+        if (activeSessionId && activeSessionOwnerId !== user?.id) {
+          setErrorMsg('다른 계정의 진행 중인 기록은 열 수 없습니다.');
+          return;
+        }
 
         if (!activeSessionId) {
           try {
@@ -323,6 +329,7 @@ export default function TrackerScreen() {
     requestedGroupName,
     startElapsedTimer,
     startRouteRefresh,
+    user?.id,
   ]);
 
   const runCloudSync = useCallback(async (options?: { showAlert?: boolean }): Promise<boolean> => {
@@ -458,7 +465,7 @@ export default function TrackerScreen() {
         groupName: groupNameForSession,
       });
       currentSessionIdRef.current = newSessionId;
-      await setCurrentSessionId(newSessionId);
+      await setCurrentSessionId(newSessionId, user?.id);
       sessionStartRef.current = new Date().toISOString();
       setActiveGroupHikeId(groupHikeIdForSession ?? null);
       setActiveGroupHikeTitle(groupHikeTitleForSession ?? null);

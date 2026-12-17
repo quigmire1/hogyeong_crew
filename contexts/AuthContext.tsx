@@ -2,6 +2,9 @@ import React, { createContext, useState, useEffect, useContext } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../utils/supabase';
 import { AppProfile, loadOrCreateAppProfile, updateAppProfile } from '../utils/appProfile';
+import { setDatabaseUser } from '../utils/database';
+import { getCurrentSessionId } from '../tasks/locationTask';
+import { isHikeTransferRunning } from '../utils/sync';
 
 type AuthContextType = {
   session: Session | null;
@@ -39,6 +42,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     supabase.auth.getSession()
       .then(({ data: { session } }) => {
+        setDatabaseUser(session?.user?.id ?? null);
         setSession(session);
         setUser(session?.user ?? null);
       })
@@ -50,6 +54,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setDatabaseUser(session?.user?.id ?? null);
       setSession(session);
       setUser(session?.user ?? null);
       setIsLoading(false);
@@ -96,6 +101,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const signOut = async () => {
+    if (isHikeTransferRunning()) {
+      return { error: new Error('기록 동기화가 끝난 뒤 로그아웃해 주세요.') };
+    }
+    if (await getCurrentSessionId()) {
+      return { error: new Error('진행 중인 덩산 기록을 종료한 뒤 로그아웃해 주세요.') };
+    }
     const { error } = await supabase.auth.signOut();
     if (error) {
       console.error('[Auth] Sign out failed:', error.message);

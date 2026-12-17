@@ -2,6 +2,7 @@ import {
   CloudLocationRecord,
   CloudPhotoRecord,
   CloudSessionRecord,
+  getDatabaseUserId,
   getUnsyncedLocations,
   getUnsyncedPhotos,
   getUnsyncedSessions,
@@ -22,6 +23,9 @@ export type PendingSyncCounts = {
   photos: number;
   total: number;
 };
+
+let activeTransfers = 0;
+export const isHikeTransferRunning = () => activeTransfers > 0;
 
 const nullableString = (value?: string | null) => {
   const trimmedValue = value?.trim();
@@ -241,20 +245,22 @@ export const syncPhotosToCloud = async (): Promise<boolean> => {
 };
 
 export const syncHikeBackupToCloud = async (): Promise<boolean> => {
-  const sessionsSynced = await syncSessionsToCloud();
-  if (!sessionsSynced) {
-    return false;
-  }
+  activeTransfers += 1;
+  try {
+    const sessionsSynced = await syncSessionsToCloud();
+    if (!sessionsSynced) return false;
 
-  const locationsSynced = await syncLocationsToCloud();
-  if (!locationsSynced) {
-    return false;
-  }
+    const locationsSynced = await syncLocationsToCloud();
+    if (!locationsSynced) return false;
 
-  return syncPhotosToCloud();
+    return syncPhotosToCloud();
+  } finally {
+    activeTransfers -= 1;
+  }
 };
 
 export const restoreCloudBackupToLocal = async (): Promise<boolean> => {
+  activeTransfers += 1;
   try {
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError || !userData.user) {
@@ -280,6 +286,12 @@ export const restoreCloudBackupToLocal = async (): Promise<boolean> => {
       ),
     ]);
 
+    const { data: currentUser } = await supabase.auth.getUser();
+    if (currentUser.user?.id !== userData.user.id || getDatabaseUserId() !== userData.user.id) {
+      console.warn('[Sync] Account changed during restore; discarding cloud rows.');
+      return false;
+    }
+
     await upsertSessionsFromCloud(sessions);
     await upsertLocationsFromCloud(locations);
     await upsertPhotosFromCloud(photos);
@@ -291,5 +303,7 @@ export const restoreCloudBackupToLocal = async (): Promise<boolean> => {
   } catch (error) {
     console.error('[Sync] Failed to restore cloud backup:', error);
     return false;
+  } finally {
+    activeTransfers -= 1;
   }
 };

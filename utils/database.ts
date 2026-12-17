@@ -62,13 +62,26 @@ export type CloudPhotoRecord = {
   taken_at: string;
 };
 
-const DB_NAME = 'hogyeong_crew.db';
 let _db: SQLite.SQLiteDatabase | null = null;
+let activeUserId: string | null = null;
 const CURRENT_SCHEMA_VERSION = 6;
 
+export const setDatabaseUser = (userId: string | null) => {
+  if (userId && !/^[0-9a-f-]{36}$/i.test(userId)) {
+    throw new Error('Invalid database user ID');
+  }
+  if (activeUserId === userId) return;
+  _db?.closeSync();
+  _db = null;
+  activeUserId = userId;
+};
+
+export const getDatabaseUserId = () => activeUserId;
+
 const getDB = () => {
+  if (!activeUserId) throw new Error('Sign in before accessing local hiking records');
   if (!_db) {
-    _db = SQLite.openDatabaseSync(DB_NAME);
+    _db = SQLite.openDatabaseSync(`hogyeong_crew_${activeUserId}.db`);
   }
   return _db;
 };
@@ -218,8 +231,9 @@ const runMigrations = (db: SQLite.SQLiteDatabase) => {
   });
 };
 
-export const initDB = async () => {
+export const initDB = async (userId: string) => {
   try {
+    setDatabaseUser(userId);
     const db = getDB();
     db.execSync('PRAGMA journal_mode = WAL;');
     runMigrations(db);
